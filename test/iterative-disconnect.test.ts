@@ -36,4 +36,30 @@ describe("deep dependency disconnection", () => {
       node.dispose();
     }
   });
+
+  it("propagates pending through a deep branching diamond chain without stack overflow", () => {
+    const source = writable(0);
+    const nodes: Owned<Readable<number>>[] = [];
+    let current: Owned<Readable<number>> = source;
+    for (let i = 0; i < 5000; i++) {
+      const parent = current;
+      const left = derived(parent, (value) => value + 1);
+      const right = derived(parent, (value) => value + 2);
+      current = derived([left, right], (a, b) => a + b);
+      left.get();
+      right.get();
+      current.get();
+      nodes.push(left, right, current);
+    }
+    let seen = 0;
+    const stop = watch(() => {
+      seen = current.get();
+    });
+    expect(seen).toBeGreaterThan(0);
+    expect(() => source.set(1)).not.toThrow();
+    stop();
+    for (const node of nodes) {
+      node.dispose();
+    }
+  });
 });

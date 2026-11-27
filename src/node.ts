@@ -99,7 +99,6 @@ declare class ValueNode<T = any> implements ISubList, Writable<T> {
   // Keep the shared Source fields in the same construction order as ComputedNode.
   flags_: NodeFlags;
   subHead_: Link | null;
-  subTail_: Link | null;
   [CONTRACT_SYMBOL]: CONTRACT_VERSION;
   name: string;
   value_: T;
@@ -121,7 +120,6 @@ declare class ValueNode<T = any> implements ISubList, Writable<T> {
 function ValueNode<T>(this: ValueNode<T>, value: T, options?: ReadableOptions<T>) {
   this.flags_ = NodeFlags.None;
   this.subHead_ = null;
-  this.subTail_ = null;
   this.name = options?.name ?? "";
   this.value_ = value;
   this.equal_ = options?.equal ?? null;
@@ -163,7 +161,8 @@ function ValueNode<T>(this: ValueNode<T>, value: T, options?: ReadableOptions<T>
         } else if (this.flags_ & NodeFlags.WatchSingleWrite) {
           markRepeatedWatchWrites(this);
         }
-        if (!(this.runtime_.syncQueue_.flags_ & QueueFlags.Running)) {
+        const syncQueue = this.runtime_.syncQueue_;
+        if (!(syncQueue.flags_ & QueueFlags.Running) && syncQueue.head_ < syncQueue.tail_) {
           flushEffects(NodeFlags.None);
         }
       }
@@ -180,7 +179,6 @@ declare class ComputedNode<T = any> implements ISubList, IDepList, Readable<T> {
   // Keep the shared Source fields in the same construction order as ValueNode.
   flags_: NodeFlags;
   subHead_: Link | null;
-  subTail_: Link | null;
   [CONTRACT_SYMBOL]: CONTRACT_VERSION;
   name: string;
   value_: T | undefined;
@@ -206,7 +204,6 @@ declare class ComputedNode<T = any> implements ISubList, IDepList, Readable<T> {
 function ComputedNode<T>(this: ComputedNode<T>, compute: (...values: any[]) => T, options?: ReadableOptions<T>) {
   this.flags_ = NodeFlags.KindComputedNode | NodeFlags.Dirty;
   this.subHead_ = null;
-  this.subTail_ = null;
   this.name = options?.name ?? "";
   this.value_ = undefined;
   this.equal_ = options?.equal ?? null;
@@ -436,7 +433,7 @@ function unlinkDependencies(first: Link | null): void {
     }
     const next: Link | null = link.depNext_;
     const source = link.source_;
-    if (link.subPrev_ !== null || source.subHead_ === link) {
+    if (link.subPrev_ !== null) {
       removeSub(source, link);
       const deps = releaseUnusedSource(source);
       if (deps !== null) {
@@ -460,7 +457,7 @@ function trackDependency(source: Source, observer: Observer): void {
   const phase = observer.flags_ & NodeFlags.TrackPhase;
   let link = tail !== null ? tail.depNext_ : observer.depHead_;
   if (link === null || link.source_ !== source) {
-    const last = source.subTail_;
+    const last = source.subHead_ !== null ? (source.subHead_.subPrev_ as Link) : null;
     if (last !== null && last.observer_ === observer && (last.flags_ & LinkFlags.TrackPhase) === phase) {
       return;
     }
@@ -558,25 +555,38 @@ function markRepeatedWatchWrites(source: ValueNode): void {
   }
 }
 
+const pendingStack: Link[] = [];
+
 function propagatePending(source: ComputedNode): void {
-  top: while (true) {
-    for (let link = source.subHead_; link !== null; link = link.subNext_) {
+  let link: Link | null = source.subHead_;
+  const base = pendingStack.length;
+  while (true) {
+    while (link !== null) {
       const observer = link.observer_;
       const flags = observer.flags_;
       if (flags & NodeFlags.KindComputedNode) {
         observer.flags_ = flags | NodeFlags.Pending;
         if (!(flags & NodeFlags.Pending)) {
-          if (link.subNext_ === null) {
+          const subs = (observer as ComputedNode).subHead_;
+          if (subs !== null) {
+            if (link.subNext_ !== null) {
+              pendingStack.push(link.subNext_);
+            }
             source = observer as ComputedNode;
-            continue top;
+            link = subs;
+            continue;
           }
-          propagatePending(observer as ComputedNode);
         }
       } else if (!(flags & NodeFlags.Disposed)) {
         queueSource(source, flags);
       }
+      link = link.subNext_;
     }
-    return;
+    if (pendingStack.length === base) {
+      return;
+    }
+    link = pendingStack.pop()!;
+    source = link.source_ as ComputedNode;
   }
 }
 

@@ -5,7 +5,6 @@ export interface ISubItem {
 
 export interface ISubList {
   subHead_: ISubItem | null;
-  subTail_: ISubItem | null;
 }
 
 export interface IDepItem {
@@ -18,26 +17,34 @@ export interface IDepList {
 }
 
 export function appendSub(list: ISubList, item: ISubItem): void {
-  item.subPrev_ = list.subTail_;
+  const head = list.subHead_;
   item.subNext_ = null;
-  if (list.subTail_ !== null) {
-    list.subTail_.subNext_ = item;
+  if (head !== null) {
+    const tail = head.subPrev_!;
+    tail.subNext_ = item;
+    item.subPrev_ = tail;
+    head.subPrev_ = item;
   } else {
     list.subHead_ = item;
+    item.subPrev_ = item;
   }
-  list.subTail_ = item;
 }
 
 export function removeSub(list: ISubList, item: ISubItem): void {
-  if (item.subPrev_ !== null) {
-    item.subPrev_.subNext_ = item.subNext_;
+  const prev = item.subPrev_!;
+  const next = item.subNext_;
+  if (item === list.subHead_) {
+    list.subHead_ = next;
+    if (next !== null) {
+      next.subPrev_ = prev;
+    }
   } else {
-    list.subHead_ = item.subNext_;
-  }
-  if (item.subNext_ !== null) {
-    item.subNext_.subPrev_ = item.subPrev_;
-  } else {
-    list.subTail_ = item.subPrev_;
+    prev.subNext_ = next;
+    if (next !== null) {
+      next.subPrev_ = prev;
+    } else {
+      list.subHead_!.subPrev_ = prev;
+    }
   }
   item.subPrev_ = item.subNext_ = null;
 }
@@ -49,5 +56,5 @@ export function clearSubs(list: ISubList): void {
     item.subPrev_ = item.subNext_ = null;
     item = next;
   }
-  list.subHead_ = list.subTail_ = null;
+  list.subHead_ = null;
 }
