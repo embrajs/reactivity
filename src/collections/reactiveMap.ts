@@ -1,4 +1,6 @@
+import type { ValueNode } from "../node";
 import { batch } from "../reactivity";
+import { NOOP_, runtime } from "../runtime";
 import type { Cleanup, Owned, Readable, Writable } from "../types";
 import {
   type BatchChannel,
@@ -10,12 +12,13 @@ import {
   createCollectionSource,
   disposeCollection,
   hasChannelListeners,
-  notifyCollection,
+  notifyCollectionKey,
   queueAllChannel,
   queueChannel,
   type ReactiveCollection,
   subscribeCollection,
   trackCollection,
+  trackKey,
 } from "./utils";
 
 /**
@@ -86,6 +89,7 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
   public source_: Owned<Writable<any>> | null;
   public cleanup_: BatchChannel<V> | null;
   public changed_: BatchChannel<K> | null;
+  public keys_: Map<K, ValueNode> | null;
   public __dev_disposed_at?: Error;
 
   public constructor(entries?: Iterable<readonly [K, V]> | null) {
@@ -94,6 +98,7 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
     this.source_ = null;
     this.cleanup_ = null;
     this.changed_ = null;
+    this.keys_ = null;
     if (entries) {
       for (const [key, value] of entries) {
         super.set(key, value);
@@ -123,13 +128,19 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
   }
 
   public override get(key: K): V | undefined {
-    trackCollection(this);
-    return super.get(key);
+    const value = super.get(key);
+    if (runtime.currentObserver_ !== null) {
+      trackKey(this, key, value !== undefined || super.has(key) ? value : NOOP_);
+    }
+    return value;
   }
 
   public override has(key: K): boolean {
-    trackCollection(this);
-    return super.has(key);
+    const exists = super.has(key);
+    if (runtime.currentObserver_ !== null) {
+      trackKey(this, key, exists ? super.get(key) : NOOP_);
+    }
+    return exists;
   }
 
   public override keys(): MapIterator<K> {
@@ -171,7 +182,7 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
     super.set(key, value);
     cancelDisposal(this.cleanup_, value);
     queueChannel(this.changed_, key);
-    notifyCollection(this);
+    notifyCollectionKey(this, key, value);
     return this;
   }
 
@@ -183,7 +194,7 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
     if (super.delete(key)) {
       queueChannel(this.cleanup_, oldValue!);
       queueChannel(this.changed_, key);
-      notifyCollection(this);
+      notifyCollectionKey(this, key, NOOP_);
       return true;
     }
     return false;
@@ -197,7 +208,7 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
       queueAllChannel(this.cleanup_, super.values());
       queueAllChannel(this.changed_, super.keys());
       super.clear();
-      notifyCollection(this);
+      notifyCollectionKey(this, NOOP_);
     }
   }
 

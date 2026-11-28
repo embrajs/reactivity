@@ -1,4 +1,6 @@
+import type { ValueNode } from "../node";
 import { batch } from "../reactivity";
+import { NOOP_, runtime } from "../runtime";
 import type { Cleanup, Owned, Readable, Writable } from "../types";
 import {
   type BatchChannel,
@@ -8,12 +10,13 @@ import {
   checkCollectionWrite,
   createCollectionSource,
   disposeCollection,
-  notifyCollection,
+  notifyCollectionKey,
   queueAllChannel,
   queueChannel,
   type ReactiveCollection,
   subscribeCollection,
   trackCollection,
+  trackKey,
 } from "./utils";
 
 /**
@@ -82,6 +85,7 @@ class ReactiveSetImpl<V> extends Set<V> implements ReactiveSet<V>, ReactiveColle
   public source_: Owned<Writable<any>> | null;
   public cleanup_: BatchChannel<V> | null;
   public changed_: BatchChannel<V> | null;
+  public keys_: Map<V, ValueNode> | null;
   public __dev_disposed_at?: Error;
 
   public constructor(values?: Iterable<V> | null) {
@@ -90,6 +94,7 @@ class ReactiveSetImpl<V> extends Set<V> implements ReactiveSet<V>, ReactiveColle
     this.source_ = null;
     this.cleanup_ = null;
     this.changed_ = null;
+    this.keys_ = null;
     if (values) {
       for (const value of values) {
         super.add(value);
@@ -119,8 +124,11 @@ class ReactiveSetImpl<V> extends Set<V> implements ReactiveSet<V>, ReactiveColle
   }
 
   public override has(value: V): boolean {
-    trackCollection(this);
-    return super.has(value);
+    const exists = super.has(value);
+    if (runtime.currentObserver_ !== null) {
+      trackKey(this, value, exists ? true : NOOP_);
+    }
+    return exists;
   }
 
   public override keys(): SetIterator<V> {
@@ -156,7 +164,7 @@ class ReactiveSetImpl<V> extends Set<V> implements ReactiveSet<V>, ReactiveColle
       super.add(value);
       cancelDisposal(this.cleanup_, value);
       queueChannel(this.changed_, value);
-      notifyCollection(this);
+      notifyCollectionKey(this, value, true);
     }
     return this;
   }
@@ -168,7 +176,7 @@ class ReactiveSetImpl<V> extends Set<V> implements ReactiveSet<V>, ReactiveColle
     if (super.delete(value)) {
       queueChannel(this.cleanup_, value);
       queueChannel(this.changed_, value);
-      notifyCollection(this);
+      notifyCollectionKey(this, value, NOOP_);
       return true;
     }
     return false;
@@ -182,7 +190,7 @@ class ReactiveSetImpl<V> extends Set<V> implements ReactiveSet<V>, ReactiveColle
       queueAllChannel(this.cleanup_, super.values());
       queueAllChannel(this.changed_, super.values());
       super.clear();
-      notifyCollection(this);
+      notifyCollectionKey(this, NOOP_);
     }
   }
 

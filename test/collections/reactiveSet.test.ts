@@ -213,4 +213,72 @@ describe("ReactiveSet", () => {
       expect(set.size).toBe(0);
     });
   });
+
+  describe("per-key tracking", () => {
+    it("isolates .has(v) from unrelated values and supports batch rollback & eviction", async () => {
+      const set = reactiveSet<string>(["a"]);
+      let hasACount = 0;
+      const hasA = computed(() => {
+        hasACount++;
+        return set.has("a");
+      });
+
+      const seen: boolean[] = [];
+      const stop = watch(
+        () => {
+          seen.push(hasA.get());
+        },
+        { sync: true },
+      );
+
+      expect(hasACount).toBe(1);
+      expect(seen).toEqual([true]);
+
+      // Unrelated value does not re-evaluate hasA
+      set.add("b");
+      set.delete("b");
+      expect(hasACount).toBe(1);
+      expect(seen).toEqual([true]);
+
+      // Rollback inside batch skips watch callback
+      batch(() => {
+        set.delete("a");
+        set.add("a");
+      });
+      expect(seen).toEqual([true]);
+
+      // Delete and clear
+      set.delete("a");
+      expect(seen).toEqual([true, false]);
+
+      set.add("a");
+      expect(seen).toEqual([true, false, true]);
+
+      set.clear();
+      expect(seen).toEqual([true, false, true, false]);
+
+      // Disconnecting last observer evicts ephemeral key node and resets empty map to null
+      stop();
+      expect((set as unknown as { keys_: Map<string, unknown> | null }).keys_).toBeNull();
+
+      // Cold read disconnects on microtask and evicts
+      const cold = computed(() => set.has("x"));
+      expect(cold.get()).toBe(false);
+      expect((set as unknown as { keys_: Map<string, unknown> | null }).keys_?.size).toBe(1);
+      await Promise.resolve();
+      expect((set as unknown as { keys_: Map<string, unknown> | null }).keys_).toBeNull();
+
+      // Disposing set cleans up active key nodes
+      const stop2 = watch(
+        () => {
+          set.has("y");
+        },
+        { sync: true },
+      );
+      expect((set as unknown as { keys_: Map<string, unknown> | null }).keys_?.size).toBe(1);
+      set.dispose();
+      expect((set as unknown as { keys_: Map<string, unknown> | null }).keys_).toBeNull();
+      stop2();
+    });
+  });
 });

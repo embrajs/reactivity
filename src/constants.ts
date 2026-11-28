@@ -23,6 +23,7 @@ export enum NodeFlags {
   Connected = 1 << 12, // An observer's upstream links are attached.
   Initialized = 1 << 13,
   WatchSingleWrite = 1 << 14, // A Value has Watch links to mark on its next coalesced write.
+  KindEphemeral = 1 << 15,
 }
 
 export enum LinkFlags {

@@ -1,6 +1,6 @@
 import { LinkFlags, NodeFlags } from "../constants";
-import type { ValueNode, WatchNode } from "../node";
-import { writable } from "../reactivity";
+import { type Link, ValueNode, type WatchNode } from "../node";
+import { batch, writable } from "../reactivity";
 import { NOOP_, QueueFlags, runtime, syncQueue_ } from "../runtime";
 import type { Cleanup, EffectContext, Owned, Readable, Writable } from "../types";
 
@@ -22,6 +22,7 @@ export interface ReactiveCollection {
   $: Readable;
   cleanup_: BatchChannel | null;
   changed_?: BatchChannel | null;
+  keys_?: Map<any, ValueNode> | null;
   __dev_disposed_at?: Error | null;
 }
 
@@ -124,6 +125,53 @@ export function trackCollection(collection: ReactiveCollection): void {
   }
 }
 
+export function trackKey<K>(collection: ReactiveCollection, key: K, value: any): void {
+  if (!(collection.flags_ & CollectionFlags.Disposed)) {
+    const observer = runtime.currentObserver_!;
+    const last = (collection.source_ as ValueNode | null)?.subHead_?.subPrev_ as Link | undefined;
+    if (
+      last &&
+      last.observer_ === observer &&
+      (last.flags_ & LinkFlags.TrackPhase) === (observer.flags_ & NodeFlags.TrackPhase)
+    ) {
+      return;
+    }
+    const map = (collection.keys_ ??= new Map());
+    let node = map.get(key);
+    if (!node) {
+      node = new ValueNode(value);
+      node.flags_ = NodeFlags.KindEphemeral;
+      (node as unknown as WatchNode).callback_ = () => {
+        map.delete(key);
+        if (!map.size) {
+          collection.keys_ = null;
+        }
+      };
+      map.set(key, node);
+    }
+    node.get();
+  }
+}
+
+export function notifyCollectionKey(collection: ReactiveCollection, key: any, value?: any): void {
+  const keys = collection.keys_;
+  const target = key === NOOP_ ? keys : keys?.get(key);
+  if (target) {
+    batch(() => {
+      if (target === keys) {
+        for (const node of keys.values()) {
+          node.set(NOOP_);
+        }
+      } else {
+        (target as ValueNode).set(value);
+      }
+      notifyCollection(collection);
+    });
+  } else {
+    notifyCollection(collection);
+  }
+}
+
 function pendingChannel(channel: BatchChannel | null | undefined): BatchChannel | null {
   return hasChannelListeners(channel) && channel.value_.length > 0 && !(channel.flags_ & NodeFlags.Dirty)
     ? channel
@@ -187,6 +235,13 @@ export function disposeCollection<V>(collection: ReactiveCollection, values: Ite
     }
     if (collection.source_ !== null) {
       collection.source_.dispose();
+    }
+    const keys = collection.keys_;
+    if (keys) {
+      collection.keys_ = null;
+      for (const node of keys.values()) {
+        node.dispose();
+      }
     }
     const changed = collection.changed_;
     if (changed != null) {

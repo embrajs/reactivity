@@ -70,7 +70,7 @@ export function batch<T>(fn: () => T): T {
   }
 }
 
-interface Link extends ISubItem, IDepItem {
+export interface Link extends ISubItem, IDepItem {
   // Watch links use Published for a publication and PublishedMulti for two or more.
   flags_: LinkFlags;
   subNext_: Link | null;
@@ -406,14 +406,16 @@ function flushSleepQueue(): void {
 
 function releaseUnusedSource(source: Source): Link | null {
   const flags = source.flags_;
-  if (
-    (flags & (NodeFlags.KindComputedNode | NodeFlags.Disposed)) === NodeFlags.KindComputedNode &&
-    source.subHead_ === null
-  ) {
-    (source as ComputedNode).flags_ = (flags | NodeFlags.Dirty) & ~NodeFlags.Connected;
-    const deps = (source as ComputedNode).depHead_;
-    (source as ComputedNode).depHead_ = (source as ComputedNode).depTail_ = null;
-    return deps;
+  if (source.subHead_ === null && !(flags & NodeFlags.Disposed)) {
+    if (flags & NodeFlags.KindComputedNode) {
+      (source as ComputedNode).flags_ = (flags | NodeFlags.Dirty) & ~NodeFlags.Connected;
+      const deps = (source as ComputedNode).depHead_;
+      (source as ComputedNode).depHead_ = (source as ComputedNode).depTail_ = null;
+      return deps;
+    }
+    if (flags & NodeFlags.KindEphemeral) {
+      (source as unknown as WatchNode).callback_();
+    }
   }
   return null;
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { batch, computed, derived, reactiveMap, watch } from "../../src";
+import { batch, computed, derived, reactiveMap, watch, writable } from "../../src";
 import { setDevMode } from "../setup";
 
 afterEach(() => {
@@ -551,6 +551,260 @@ describe("ReactiveMap", () => {
       expect([...map.entries()]).toEqual([["x", 10]]);
       map.clear();
       expect(map.size).toBe(0);
+    });
+  });
+
+  describe("per-key tracking", () => {
+    it("isolates .get(k) and .has(k) from unrelated keys", () => {
+      const map = reactiveMap<string, number | undefined>([["a", 1]]);
+      let getACount = 0;
+      let getMissingCount = 0;
+      const hasASeen: boolean[] = [];
+
+      const getA = computed(() => {
+        getACount++;
+        return map.get("a");
+      });
+      const hasA = computed(() => map.has("a"));
+      const getMissing = computed(() => {
+        getMissingCount++;
+        return map.get("missing");
+      });
+
+      const stopGetA = watch(
+        () => {
+          getA.get();
+        },
+        { sync: true },
+      );
+      const stopHasA = watch(
+        () => {
+          hasASeen.push(hasA.get());
+        },
+        { sync: true },
+      );
+      const stopMissing = watch(
+        () => {
+          getMissing.get();
+        },
+        { sync: true },
+      );
+
+      expect(getACount).toBe(1);
+      expect(hasASeen).toEqual([true]);
+      expect(getMissingCount).toBe(1);
+
+      // Unrelated key change does not trigger a or missing
+      map.set("b", 2);
+      expect(getACount).toBe(1);
+      expect(hasASeen).toEqual([true]);
+      expect(getMissingCount).toBe(1);
+
+      // Updating existing key's value updates get("a"); computed has("a") stops downstream via equality
+      map.set("a", 10);
+      expect(getACount).toBe(2);
+      expect(getA.get()).toBe(10);
+      expect(hasASeen).toEqual([true]);
+
+      // Updating "a" to undefined keeps has("a") true; deleting "a" transitions has("a") to false
+      map.set("a", undefined);
+      expect(getACount).toBe(3);
+      expect(getA.get()).toBeUndefined();
+      expect(hasASeen).toEqual([true]);
+
+      map.delete("a");
+      expect(hasA.get()).toBe(false);
+      expect(hasASeen).toEqual([true, false]);
+
+      // Adding "missing" triggers get("missing")
+      map.set("missing", 99);
+      expect(getMissingCount).toBe(2);
+      expect(getMissing.get()).toBe(99);
+
+      // clear() only notifies keys whose values actually changed
+      map.clear();
+      expect(getMissingCount).toBe(3);
+      expect(getMissing.get()).toBeUndefined();
+      expect(hasASeen).toEqual([true, false]);
+
+      stopGetA();
+      stopHasA();
+      stopMissing();
+    });
+
+    it("batches get/has/size updates atomically and skips rolled-back watch callbacks", () => {
+      const map = reactiveMap<string, number>([["a", 1]]);
+      const rollbackSnapshots: string[] = [];
+      const stopRollback = watch(
+        () => {
+          rollbackSnapshots.push(`${map.has("a")}:${map.get("a")}`);
+        },
+        { sync: true },
+      );
+
+      // Rollback inside batch skips watch callback when observing key nodes
+      batch(() => {
+        map.set("a", 2);
+        map.set("a", 1);
+      });
+      expect(rollbackSnapshots).toEqual(["true:1"]);
+      stopRollback();
+
+      const snapshots: string[] = [];
+      const stop = watch(
+        () => {
+          snapshots.push(`${map.has("a")}:${map.get("a")}:${map.size}`);
+        },
+        { sync: true },
+      );
+
+      expect(snapshots).toEqual(["true:1:1"]);
+
+      // Atomic transition across get, has, and size
+      map.delete("a");
+      expect(snapshots).toEqual(["true:1:1", "false:undefined:0"]);
+
+      map.set("a", 5);
+      expect(snapshots).toEqual(["true:1:1", "false:undefined:0", "true:5:1"]);
+
+      stop();
+    });
+
+    it("evicts unused key nodes on microtask disconnect and dispose", async () => {
+      const map = reactiveMap<string, number>([["a", 1]]);
+      const cold = computed(() => map.get("a"));
+      expect(cold.get()).toBe(1);
+      expect((map as unknown as { keys_: Map<string, unknown> | null }).keys_?.size).toBe(1);
+
+      // Microtask disconnect evicts ephemeral key node and resets empty map to null
+      await Promise.resolve();
+      expect((map as unknown as { keys_: Map<string, unknown> | null }).keys_).toBeNull();
+
+      // Re-reading creates a fresh key node with updated value
+      map.set("a", 2);
+      expect(cold.get()).toBe(2);
+      await Promise.resolve();
+      expect((map as unknown as { keys_: Map<string, unknown> | null }).keys_).toBeNull();
+
+      // Active watcher keeps node until dispose, then map.dispose() cleans up safely
+      const stop = watch(
+        () => {
+          map.get("a");
+          map.has("a");
+        },
+        { sync: true },
+      );
+      expect((map as unknown as { keys_: Map<string, unknown> | null }).keys_?.size).toBe(1);
+
+      map.dispose();
+      expect((map as unknown as { keys_: Map<string, unknown> | null }).keys_).toBeNull();
+      // Reading a disposed map inside computed does not recreate keys_
+      expect(computed(() => map.get("a")).get()).toBe(2);
+      expect((map as unknown as { keys_: Map<string, unknown> | null }).keys_).toBeNull();
+      stop();
+
+      // Sharing a single key node between get() and has(), evicted to null when all observers leave
+      const shared = reactiveMap<string, number>([["a", 1]]);
+      const stopGet = watch(
+        () => {
+          shared.get("a");
+        },
+        { sync: true },
+      );
+      const stopHas = watch(
+        () => {
+          shared.has("a");
+        },
+        { sync: true },
+      );
+      expect((shared as unknown as { keys_: Map<string, unknown> | null }).keys_?.size).toBe(1);
+      stopGet();
+      expect((shared as unknown as { keys_: Map<string, unknown> | null }).keys_?.size).toBe(1);
+      stopHas();
+      expect((shared as unknown as { keys_: Map<string, unknown> | null }).keys_).toBeNull();
+
+      // Observing only has() leaves keys_ null during set/delete/clear
+      const hasOnly = reactiveMap<string, number>();
+      const stopHasOnly = watch(
+        () => {
+          hasOnly.has("a");
+        },
+        { sync: true },
+      );
+      hasOnly.set("a", 1);
+      hasOnly.delete("a");
+      hasOnly.set("b", 2);
+      hasOnly.clear();
+      hasOnly.set("c", 3);
+      stopHasOnly();
+      hasOnly.clear();
+
+      // Observing only get() leaves has_ null during clear
+      const getOnly = reactiveMap<string, number>([["a", 1]]);
+      const stopGetOnly = watch(
+        () => {
+          getOnly.get("a");
+        },
+        { sync: true },
+      );
+      getOnly.clear();
+      stopGetOnly();
+    });
+
+    it("skips per-key tracking when collection is already tracked in the same pass", () => {
+      const map = reactiveMap<string, number>([
+        ["a", 1],
+        ["b", 2],
+      ]);
+      const includeSize = writable(true);
+      let runs = 0;
+
+      const sumOrA = computed(() => {
+        runs++;
+        if (includeSize.get()) {
+          let sum = 0;
+          for (const k of map.keys()) {
+            sum += map.get(k)!;
+          }
+          return sum;
+        }
+        return map.get("a") ?? 0;
+      });
+
+      const stop = watch(
+        () => {
+          sumOrA.get();
+        },
+        { sync: true },
+      );
+
+      expect(sumOrA.get()).toBe(3);
+      expect(runs).toBe(1);
+      // Reading map.keys() already tracked map.$, so map.get(k) skipped key node allocation
+      expect((map as unknown as { keys_: Map<string, unknown> | null }).keys_).toBeNull();
+
+      // Updating while tracking map.$ still recomputes
+      map.set("b", 20);
+      expect(sumOrA.get()).toBe(21);
+      expect(runs).toBe(2);
+      expect((map as unknown as { keys_: Map<string, unknown> | null }).keys_).toBeNull();
+
+      // Switching away from map.keys() flips TrackPhase and falls back to per-key tracking
+      includeSize.set(false);
+      expect(sumOrA.get()).toBe(1);
+      expect(runs).toBe(3);
+      expect((map as unknown as { keys_: Map<string, unknown> | null }).keys_?.size).toBe(1);
+
+      // Unrelated key "b" no longer triggers recomputation
+      map.set("b", 200);
+      expect(runs).toBe(3);
+
+      // Key "a" still triggers recomputation
+      map.set("a", 10);
+      expect(sumOrA.get()).toBe(10);
+      expect(runs).toBe(4);
+
+      stop();
     });
   });
 });
