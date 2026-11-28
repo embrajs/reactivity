@@ -1,15 +1,6 @@
 // @vitest-environment jsdom
 
-import {
-  computed,
-  derived,
-  type Readable,
-  reactiveList,
-  reactiveMap,
-  reactiveSet,
-  readable,
-  writable,
-} from "@embra/reactivity";
+import { computed, derived, type Readable, reactiveList, reactiveMap, reactiveSet, writable } from "@embra/reactivity";
 import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
 import { StrictMode, useLayoutEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -18,29 +9,24 @@ import { useValue } from "../../src/react";
 afterEach(cleanup);
 
 describe("useValue", () => {
-  it("reads and subscribes to writable, readable, computed, and derived", () => {
+  it("reads and subscribes to writable, computed, and derived", () => {
     const w$ = writable(1);
-    const [r$, setR] = readable("a");
     const c$ = computed(() => w$.value * 10);
     const d$ = derived(w$, (v) => v + 100);
 
     const wHook = renderHook(() => useValue(w$));
-    const rHook = renderHook(() => useValue(r$));
     const cHook = renderHook(() => useValue(c$));
     const dHook = renderHook(() => useValue(d$));
 
     expect(wHook.result.current).toBe(1);
-    expect(rHook.result.current).toBe("a");
     expect(cHook.result.current).toBe(10);
     expect(dHook.result.current).toBe(101);
 
     act(() => {
       w$.set(2);
-      setR("b");
     });
 
     expect(wHook.result.current).toBe(2);
-    expect(rHook.result.current).toBe("b");
     expect(cHook.result.current).toBe(20);
     expect(dHook.result.current).toBe(102);
   });

@@ -1,16 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  batch,
-  computed,
-  derived,
-  reactiveList,
-  reactiveMap,
-  reactiveSet,
-  readable,
-  untrack,
-  watch,
-  writable,
-} from "../src";
+import { batch, computed, derived, reactiveList, reactiveMap, reactiveSet, untrack, watch, writable } from "../src";
 
 describe("untrack", () => {
   it("reads sources inside computed without tracking them as dependencies", () => {
@@ -153,51 +142,45 @@ describe("untrack", () => {
 });
 
 describe("peek", () => {
-  it("is shared on the prototype across writable, readable, computed, and derived", () => {
+  it("is shared on the prototype across writable, computed, and derived", () => {
     const w$ = writable(0);
-    const [r$] = readable(0);
     const c$ = computed(() => w$.get());
     const d$ = derived(w$, (v) => v);
 
     expect(Object.hasOwn(w$, "peek")).toBe(false);
-    expect(Object.hasOwn(r$, "peek")).toBe(false);
     expect(Object.hasOwn(c$, "peek")).toBe(false);
     expect(Object.hasOwn(d$, "peek")).toBe(false);
-    expect(w$.peek).toBe(r$.peek);
     expect(w$.peek).toBe(c$.peek);
     expect(w$.peek).toBe(d$.peek);
   });
 
-  it("reads writable and readable without tracking dependencies in computed and watch", () => {
+  it("reads writable without tracking dependencies in computed and watch", () => {
     const tracked$ = writable(1);
     const untrackedW$ = writable(10);
-    const [untrackedR$, setUntrackedR] = readable(100);
 
-    const sum$ = computed(() => tracked$.get() + untrackedW$.peek() + untrackedR$.peek());
-    expect(sum$.get()).toBe(111);
+    const sum$ = computed(() => tracked$.get() + untrackedW$.peek());
+    expect(sum$.get()).toBe(11);
 
     untrackedW$.set(20);
-    setUntrackedR(200);
-    expect(sum$.get()).toBe(111);
+    expect(sum$.get()).toBe(11);
 
     tracked$.set(2);
-    expect(sum$.get()).toBe(222);
+    expect(sum$.get()).toBe(22);
 
     const seen: number[] = [];
     const stop = watch(
       () => {
-        seen.push(tracked$.get() + untrackedW$.peek() + untrackedR$.peek());
+        seen.push(tracked$.get() + untrackedW$.peek());
       },
       { sync: true },
     );
-    expect(seen).toEqual([222]);
+    expect(seen).toEqual([22]);
 
     untrackedW$.set(30);
-    setUntrackedR(300);
-    expect(seen).toEqual([222]);
+    expect(seen).toEqual([22]);
 
     tracked$.set(3);
-    expect(seen).toEqual([222, 333]);
+    expect(seen).toEqual([22, 33]);
 
     stop();
   });

@@ -13,7 +13,7 @@ Fine-grained reactivity with explicit ownership, built for AI agents.
 
 ## Features
 
-- **Explicit boundaries, zero proxy magic**: No `Proxy` traps or hidden mutation channels; `readable()` returns a `[source, set]` tuple so read/write boundaries stay clear when reading or editing code in isolation.
+- **Explicit boundaries, zero proxy magic**: No `Proxy` traps or hidden mutation channels; expose `Readable<T>` or `Writable<T, S>` at module boundaries so read/write contracts stay clear when reading or editing code in isolation.
 - **Dynamic and static derivation**: `computed()` tracks dependencies automatically, while `derived()` declares static dependencies explicitly. Both evaluate lazily and disconnect automatically when unobserved.
 - **Zero-cost ownership & loud failures**: Ownership is enforced at the type level with no runtime wrapper overhead—creators receive `Owned<T>`, while passing `Readable<T>` or `Writable<T>` hides `dispose()` with zero extra allocation. Dependency cycles and dev-mode writes to disposed sources fail immediately with the original disposal stack trace.
 - **Predictable scheduling**: `watch()` and `source.subscribe()` batch notifications in a microtask by default, with `{ sync: true }` and `batch()` when synchronous execution is needed.
@@ -28,11 +28,11 @@ Fine-grained reactivity with explicit ownership, built for AI agents.
 npm add @embra/reactivity
 ```
 
-| Entry Point               | Purpose                                                                                                                                 |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `@embra/reactivity`       | Core primitives (`writable`, `readable`, `computed`, `derived`, `watch`, `until`, `batch`, `flush`, `untrack`) and reactive collections |
-| `@embra/reactivity/react` | React hooks (`useValue`, `useComputed`, `useDerived`, `useWatch`, etc.) and `<Reactive>`                                                |
-| `@embra/reactivity/debug` | Graph inspection, tracing, spying, recording, and Chrome DevTools custom formatter                                                      |
+| Entry Point               | Purpose                                                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@embra/reactivity`       | Core primitives (`writable`, `attachSetter`, `computed`, `derived`, `watch`, `until`, `batch`, `flush`, `untrack`) and reactive collections |
+| `@embra/reactivity/react` | React hooks (`useValue`, `useComputed`, `useDerived`, `useWatch`, etc.) and `<Reactive>`                                                    |
+| `@embra/reactivity/debug` | Graph inspection, tracing, spying, recording, and Chrome DevTools custom formatter                                                          |
 
 ### For AI Agents
 
@@ -72,25 +72,33 @@ stop();
 
 ## Core Concepts
 
-### State & Encapsulation (`writable` / `readable`)
+### State & Encapsulation (`writable` / `attachSetter`)
 
-Use `writable()` for mutable state and `readable()` when you want to keep the setter private:
+Use `writable()` for mutable state and expose `Readable<T>` at module boundaries to hide writes and `dispose()` at the type level. Use `attachSetter()` to attach a custom write path to a `derived` / `computed` node or wrap an existing `Writable`'s setter (optionally with a different input type `Writable<T, S>`):
 
 ```ts
-import { arrayShallowEqual, readable, writable } from "@embra/reactivity";
+import { arrayShallowEqual, attachSetter, derived, type Readable, writable } from "@embra/reactivity";
 
 const count$ = writable(0);
 count$.value = 1;
 count$.set(2);
 count$.update((n) => n + 1);
 
-function createCounter(initial = 0) {
-  const [value$, setValue] = readable(initial);
+function createCounter(initial = 0): { value$: Readable<number>; increment: () => void; dispose: () => void } {
+  const value$ = writable(initial);
   return {
     value$,
-    increment: () => setValue(value$.value + 1),
+    increment: () => value$.update((n) => n + 1),
+    dispose: () => value$.dispose(),
   };
 }
+
+// Two-way derived view with a custom setter
+const celsius$ = writable(0);
+const fahrenheit$ = attachSetter(
+  derived(celsius$, (c) => (c * 9) / 5 + 32),
+  (f: number) => celsius$.set(((f - 32) * 5) / 9),
+);
 
 // Custom equality: defaults to Object.is; pass `false` to always propagate
 const items$ = writable([1, 2, 3], { equal: arrayShallowEqual });
@@ -155,7 +163,7 @@ await until(() => query$.value === "ab");
 
 ### Ownership & Lifecycle (`Owned<T>`)
 
-Every `writable`, `readable`, `computed`, `derived`, and reactive collection returns an `Owned<T>` with a `dispose()` method for explicit lifecycle control when needed. `Owned<T>` is a zero-cost type-level boundary—passing a node as `Readable<T>` or `Writable<T>` across module boundaries hides `dispose()` without creating any runtime wrapper:
+Every `writable`, `computed`, `derived`, and reactive collection returns an `Owned<T>` with a `dispose()` method for explicit lifecycle control when needed. `Owned<T>` is a zero-cost type-level boundary—passing a node as `Readable<T>` or `Writable<T>` across module boundaries hides `dispose()` without creating any runtime wrapper:
 
 ```ts
 const source$ = writable(42);
@@ -218,7 +226,7 @@ function IsolatedCounter() {
 }
 ```
 
-Additional hooks exported by `@embra/reactivity/react`: `useWritable`, `useReadable`, `useComputed`, `useComputedValue`, `useDerived`, `useDerivedValue`, and `useWatch`. See the [API Reference](https://embrajs.github.io/reactivity) for details.
+Additional hooks exported by `@embra/reactivity/react`: `useWritable`, `useComputed`, `useComputedValue`, `useDerived`, `useDerivedValue`, and `useWatch`. See the [API Reference](https://embrajs.github.io/reactivity) for details.
 
 ## Debugging (`@embra/reactivity/debug`)
 

@@ -13,7 +13,7 @@ import type { Readable } from "../types";
  *
  * @category Debug
  */
-export type NodeKind = "writable" | "readable" | "computed" | "derived" | "watch" | "list" | "map" | "set";
+export type NodeKind = "writable" | "computed" | "derived" | "watch" | "list" | "map" | "set";
 
 /**
  * Read-only snapshot of a reactive node or collection without triggering evaluation or tracking.
@@ -95,7 +95,7 @@ export function getNodeKind(target: unknown): NodeKind | null {
   if (isReadable(target)) {
     const node = target as Source;
     if (!(node.flags_ & NodeFlags.KindComputedNode)) {
-      return node.set !== NOOP_ ? "writable" : "readable";
+      return "writable";
     }
     return node.flags_ & NodeFlags.DepsStatic ? "derived" : "computed";
   }

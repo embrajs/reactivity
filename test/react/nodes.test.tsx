@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 
-import { isReadable, isWritable, type Readable, writable } from "@embra/reactivity";
+import { isWritable, type Readable, writable } from "@embra/reactivity";
 import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { memo, StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useComputed, useDerived, useReadable, useValue, useWritable } from "../../src/react";
+import { useComputed, useDerived, useValue, useWritable } from "../../src/react";
 
 afterEach(cleanup);
 
-describe("local node hooks (useWritable, useReadable, useComputed, useDerived)", () => {
+describe("local node hooks (useWritable, useComputed, useDerived)", () => {
   it("useWritable returns a stable Writable that does not re-render its owner component", () => {
     const parentRender = vi.fn();
     const childRender = vi.fn();
@@ -39,24 +39,6 @@ describe("local node hooks (useWritable, useReadable, useComputed, useDerived)",
 
     rerender(<Parent />);
     expect(container.textContent).toBe("5");
-  });
-
-  it("useReadable returns a stable [Readable, Setter] pair", () => {
-    const { result, rerender } = renderHook(() => useReadable("init", { name: "localRead" }), {
-      wrapper: StrictMode,
-    });
-
-    const [firstNode, firstSetter] = result.current;
-    expect(isReadable(firstNode)).toBe(true);
-    expect(isWritable(firstNode)).toBe(false);
-    expect(firstNode.get()).toBe("init");
-
-    rerender();
-    expect(result.current[0]).toBe(firstNode);
-    expect(result.current[1]).toBe(firstSetter);
-
-    act(() => firstSetter("next"));
-    expect(firstNode.get()).toBe("next");
   });
 
   it("useComputed returns a stable Readable, uses latest committed compute, and disconnects on unmount", () => {

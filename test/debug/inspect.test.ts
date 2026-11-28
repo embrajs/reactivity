@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { batch, computed, derived, reactiveList, reactiveMap, reactiveSet, readable, watch, writable } from "../../src";
+import { batch, computed, derived, reactiveList, reactiveMap, reactiveSet, watch, writable } from "../../src";
 import { formatTree, getDependencyTree, getObserverTree, inspect, type NodeSnapshot } from "../../src/debug";
 import { setDevMode } from "../setup";
 
@@ -51,10 +51,9 @@ describe("inspect", () => {
     stop();
   });
 
-  it("inspects writable, readable, computed, and derived without triggering lazy evaluation", () => {
+  it("inspects writable, computed, and derived without triggering lazy evaluation", () => {
     const computeSpy = vi.fn(() => 10);
     const w$ = writable(1, { name: "w" });
-    const [r$, setR] = readable("hi", { name: "r" });
     const c$ = computed(computeSpy, { name: "c" });
     const d$ = derived(w$, (v) => v + 1, { name: "d" });
 
@@ -66,12 +65,6 @@ describe("inspect", () => {
       dirty: false,
       connected: false,
       disposed: false,
-    });
-    expect(inspect(r$)).toMatchObject({
-      kind: "readable",
-      name: "r",
-      value: "hi",
-      initialized: true,
     });
     expect(inspect(c$)).toMatchObject({
       kind: "computed",
@@ -91,8 +84,6 @@ describe("inspect", () => {
     });
     expect(computeSpy).not.toHaveBeenCalled();
 
-    setR("bye");
-    expect(inspect(r$)?.value).toBe("bye");
     expect(c$.get()).toBe(10);
     expect(inspect(c$)).toMatchObject({
       initialized: true,

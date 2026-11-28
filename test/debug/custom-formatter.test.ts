@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { computed, derived, reactiveList, reactiveMap, reactiveSet, readable, watch, writable } from "../../src";
+import { computed, derived, reactiveList, reactiveMap, reactiveSet, watch, writable } from "../../src";
 import { customFormatter, getObserverTree } from "../../src/debug";
 
 interface DevToolsFormatter {
@@ -30,7 +30,6 @@ describe("customFormatter", () => {
 
     const computeSpy = vi.fn(() => 42);
     const w$ = writable("hello", { name: "greeting" });
-    const [r$] = readable(123);
     const c$ = computed(computeSpy, { name: "lazy" });
     const d$ = derived(w$, (s) => s.length, { name: "len" });
     const sym$ = writable(Symbol("s"));
@@ -47,7 +46,6 @@ describe("customFormatter", () => {
     expect(wHeader).toContain("(greeting)");
     expect(wHeader).toContain('\\"hello\\"');
 
-    expect(JSON.stringify(formatter.header(r$))).toContain("Readable");
     expect(JSON.stringify(formatter.header(sym$))).toContain("Symbol(s)");
     expect(JSON.stringify(formatter.header(bool$))).toContain("true");
     expect(JSON.stringify(formatter.header(obj$))).toContain('"object"');

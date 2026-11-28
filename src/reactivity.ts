@@ -64,15 +64,49 @@ export function isReadable(value: unknown): value is Readable {
  *
  * @category Utilities
  */
-export function isWritable<T>(value: Readable<T> | null | undefined): value is Writable<T>;
+export function isWritable<T, S = T>(value: Readable<T> | null | undefined): value is Writable<T, S>;
 /**
  * Returns `true` if `value` is a {@link Writable}.
  *
  * @category Utilities
  */
-export function isWritable<T = any>(value: unknown): value is Writable<T>;
+export function isWritable<T = any, S = T>(value: unknown): value is Writable<T, S>;
 export function isWritable(value: unknown): value is Writable {
   return isReadable(value) && ((value as Writable).set || NOOP_) !== NOOP_;
+}
+
+/**
+ * Attaches or replaces the {@link Writable.set | set} method on `source` in place,
+ * returning the same node typed as {@link Writable}.
+ *
+ * Accepts any {@link Readable} (including an existing {@link Writable}, {@link computed},
+ * or {@link derived}). The setter may accept a different input type `S` from the read type `T`.
+ *
+ * When replacing the setter of an existing {@link Writable}, capture `const prevSet = source.set`
+ * beforehand rather than calling `source.set` inside `setter` (which would recurse).
+ *
+ * @example
+ * ```ts
+ * const celsius$ = writable(0);
+ * const fahrenheit$ = attachSetter(
+ *   derived(celsius$, (c) => (c * 9) / 5 + 32),
+ *   (f: number) => celsius$.set(((f - 32) * 5) / 9),
+ * );
+ * ```
+ *
+ * @category Primitives
+ */
+export function attachSetter<T, S = T>(source: Owned<Readable<T>>, setter: Setter<S>): Owned<Writable<T, S>>;
+/**
+ * Attaches or replaces the {@link Writable.set | set} method on `source` in place,
+ * returning the same node typed as {@link Writable}.
+ *
+ * @category Primitives
+ */
+export function attachSetter<T, S = T>(source: Readable<T>, setter: Setter<S>): Writable<T, S>;
+export function attachSetter<T, S = T>(source: Readable<T>, setter: Setter<S>): Writable<T, S> {
+  (source as Writable<T, S>).set = setter;
+  return source as Writable<T, S>;
 }
 
 /**
@@ -82,18 +116,6 @@ export function isWritable(value: unknown): value is Writable {
  */
 export function writable<T = any>(value: T, config?: WritableOptions<T>): Owned<Writable<T>> {
   return new ValueNode(value, config);
-}
-
-/**
- * Creates a read-only reactive value and its bound {@link Setter}, returned as `[readable, set]`.
- *
- * @category Primitives
- */
-export function readable<T = any>(value: T, config?: ReadableOptions<T>): [Owned<Readable<T>>, Setter<T>] {
-  const v = writable(value, config);
-  const result: [Owned<Readable<T>>, Setter<T>] = [v, v.set];
-  v.set = NOOP_;
-  return result;
 }
 
 /**

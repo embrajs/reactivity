@@ -33,13 +33,13 @@ describe("shared runtime", () => {
 
   it("recognizes read-only nodes from another module copy", () => {
     expect(first.writable).not.toBe(second.writable);
-    const [firstReadable] = first.readable(0);
-    const [secondReadable] = second.readable(0);
+    const firstComputed = first.computed(() => 0);
+    const secondComputed = second.computed(() => 0);
 
-    expect(first.isReadable(secondReadable)).toBe(true);
-    expect(second.isReadable(firstReadable)).toBe(true);
-    expect(first.isWritable(secondReadable)).toBe(false);
-    expect(second.isWritable(firstReadable)).toBe(false);
+    expect(first.isReadable(secondComputed)).toBe(true);
+    expect(second.isReadable(firstComputed)).toBe(true);
+    expect(first.isWritable(secondComputed)).toBe(false);
+    expect(second.isWritable(firstComputed)).toBe(false);
     expect(first.isWritable(second.writable(0))).toBe(true);
     expect(second.isWritable(first.writable(0))).toBe(true);
   });

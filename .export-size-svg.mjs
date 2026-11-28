@@ -27,8 +27,8 @@ export default defineConfig({
       title: "import { ... } from '@embra/reactivity'",
       exports: [
         {
-          title: "{ readable, writable, computed, watch } (core)",
-          code: "export { readable, writable, computed, watch } from './src'",
+          title: "{ writable, computed, watch } (core)",
+          code: "export { writable, computed, watch } from './src'",
         },
         {
           title: "{ reactiveList, reactiveMap, reactiveSet } (collections)",
@@ -36,8 +36,8 @@ export default defineConfig({
           externals: ["../node", "../constants", "../reactivity", "../runtime"],
         },
         {
-          title: "{ derived, batch, isReadable, isWritable, untrack, flush }",
-          code: "export { derived, batch, isReadable, isWritable, untrack, flush } from './src'",
+          title: "{ derived, batch, isReadable, isWritable, attachSetter, ... }",
+          code: "export { derived, batch, isReadable, isWritable, untrack, attachSetter, flush } from './src'",
           externals: ["./node", "./constants", "./runtime"],
         },
         {

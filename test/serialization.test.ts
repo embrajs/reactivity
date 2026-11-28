@@ -1,21 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { computed, derived, reactiveList, readable, watch, writable } from "../src";
+import { computed, derived, reactiveList, watch, writable } from "../src";
 
 describe("serialization (toJSON, toString, valueOf)", () => {
-  it("supports JSON.stringify on writable, readable, computed, derived, and nested signals", () => {
+  it("supports JSON.stringify on writable, computed, derived, and nested signals", () => {
     const inner$ = writable({ count: 2 });
     const outer$ = writable(inner$);
-    const [r$, setR] = readable("ok");
     const c$ = computed(() => inner$.get().count * 10);
     const d$ = derived(c$, (n) => ({ total: n }));
     const date$ = writable(new Date("2026-01-01T00:00:00.000Z"));
 
-    expect(JSON.stringify({ outer: outer$, r: r$, c: c$, d: d$, date: date$ })).toBe(
-      '{"outer":{"count":2},"r":"ok","c":20,"d":{"total":20},"date":"2026-01-01T00:00:00.000Z"}',
+    expect(JSON.stringify({ outer: outer$, c: c$, d: d$, date: date$ })).toBe(
+      '{"outer":{"count":2},"c":20,"d":{"total":20},"date":"2026-01-01T00:00:00.000Z"}',
     );
 
-    setR("done");
-    expect(r$.toJSON()).toBe("done");
     expect(outer$.toJSON()).toEqual({ count: 2 });
 
     const null$ = writable(null);

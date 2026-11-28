@@ -27,7 +27,7 @@ export type NormalizedEquality<T> = Equality<T> | false | null;
 export type EqualityConfig<T> = Equality<T> | false | null | undefined;
 
 /**
- * Setter function returned by {@link readable} or exposed on {@link Writable}.
+ * Setter function exposed on {@link Writable} or passed to {@link attachSetter}.
  *
  * @category Primitives
  */
@@ -47,7 +47,7 @@ export type Owned<T> = T & {
 };
 
 /**
- * Configuration options for {@link readable}, {@link computed}, and {@link derived}.
+ * Configuration options for {@link computed} and {@link derived}.
  *
  * @category Primitives
  */
@@ -201,9 +201,12 @@ export interface Readable<T = any> {
 /**
  * A {@link Readable} whose value can also be updated directly.
  *
+ * @typeParam T - The value type returned when reading.
+ * @typeParam S - The input type accepted by {@link set}, {@link value}, and {@link update}. Defaults to `T`.
+ *
  * @category Primitives
  */
-export interface Writable<T = any> extends Readable<T> {
+export interface Writable<T = any, S = T> extends Readable<T> {
   /**
    * Current value.
    *
@@ -211,7 +214,8 @@ export interface Writable<T = any> extends Readable<T> {
    * {@link watch}. Assigning delegates to {@link set}, updating the value and
    * notifying dependents if changed according to the configured equality check.
    */
-  value: T;
+  get value(): T;
+  set value(value: S);
   /**
    * Bound setter that writes a new value and notifies dependents if changed
    * according to the configured equality check (`Object.is` by default).
@@ -228,7 +232,7 @@ export interface Writable<T = any> extends Readable<T> {
    * onChange(name.set);
    * ```
    */
-  set: Setter<T>;
+  set: Setter<S>;
   /**
    * Computes and writes the next value from the current value without tracking
    * this source as a dependency.
@@ -250,5 +254,5 @@ export interface Writable<T = any> extends Readable<T> {
    * });
    * ```
    */
-  update(updater: (value: T) => T): void;
+  update(updater: (value: T) => S): void;
 }

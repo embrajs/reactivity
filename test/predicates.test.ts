@@ -7,7 +7,6 @@ import {
   type Readable,
   type ReadableValue,
   type ReadableValues,
-  readable,
   type Writable,
   writable,
 } from "../src";
@@ -16,17 +15,15 @@ import { CONTRACT_SYMBOL, CONTRACT_VERSION } from "../src/constants";
 describe("readable predicates", () => {
   it("recognizes each node kind without evaluating it", () => {
     const source = writable(1);
-    const [readonly] = readable(2);
     const compute = vi.fn(() => source.get());
     const derive = vi.fn((value: number) => value);
     const dynamic = computed(compute);
     const fixed = derived(source, derive);
 
-    for (const value of [source, readonly, dynamic, fixed]) {
+    for (const value of [source, dynamic, fixed]) {
       expect(isReadable(value)).toBe(true);
     }
     expect(isWritable(source)).toBe(true);
-    expect(isWritable(readonly)).toBe(false);
     expect(isWritable(dynamic)).toBe(false);
     expect(isWritable(fixed)).toBe(false);
     expect(compute).not.toHaveBeenCalled();
@@ -53,16 +50,14 @@ describe("readable predicates", () => {
 
   it("preserves classifications after disposal", () => {
     const source = writable(1);
-    const [readonly] = readable(2);
     const dynamic = computed(() => source.get());
     const fixed = derived(source, (value) => value);
 
-    for (const value of [source, readonly, dynamic, fixed]) {
+    for (const value of [source, dynamic, fixed]) {
       value.dispose();
       expect(isReadable(value)).toBe(true);
     }
     expect(isWritable(source)).toBe(true);
-    expect(isWritable(readonly)).toBe(false);
     expect(isWritable(dynamic)).toBe(false);
     expect(isWritable(fixed)).toBe(false);
   });

@@ -2,7 +2,6 @@ import { inspect, type NodeKind, type NodeSnapshot } from "./inspect";
 
 const KIND_LABELS: Record<NodeKind, string> = {
   writable: "Writable",
-  readable: "Readable",
   computed: "Computed",
   derived: "Derived",
   watch: "Watch",

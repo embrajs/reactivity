@@ -7,7 +7,6 @@ import {
   useComputedValue,
   useDerived,
   useDerivedValue,
-  useReadable,
   useValue,
   useWatch,
   useWritable,
@@ -19,11 +18,10 @@ describe("SSR (node environment)", () => {
 
     function App() {
       const localW$ = useWritable(10);
-      const [localR$] = useReadable(20);
       const val = useValue(count$);
       const plain = useValue("ok");
       const compVal = useComputedValue(() => count$.value + localW$.value);
-      const derVal = useDerivedValue([count$, localR$], (c, r) => c + r);
+      const derVal = useDerivedValue([count$, localW$], (c, w) => c + w);
       const compNode$ = useComputed(() => count$.value * 2);
       const derNode$ = useDerived(count$, (c) => c * 3);
       useWatch(() => undefined);
@@ -37,6 +35,6 @@ describe("SSR (node environment)", () => {
     }
 
     const html = renderToString(<App />).replaceAll("<!-- -->", "");
-    expect(html).toContain("3|ok|13|23|6|9|30");
+    expect(html).toContain("3|ok|13|13|6|9|30");
   });
 });

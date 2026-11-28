@@ -254,7 +254,7 @@ function ComputedNode<T>(this: ComputedNode<T>, compute: (...values: any[]) => T
   },
 
   update(updater: (value: any) => any): void {
-    this.set(updater(this.value_));
+    this.set(updater(this.peek()));
   },
 
   toJSON(key?: string): unknown {

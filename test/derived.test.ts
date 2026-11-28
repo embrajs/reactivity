@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
-import { batch, computed, derived, type Owned, type Readable, readable, watch, writable } from "../src";
+import { batch, computed, derived, type Owned, type Readable, watch, writable } from "../src";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -38,7 +38,7 @@ describe("derived", () => {
 
   it("infers values from readables, tuples and arrays", () => {
     const first = writable(1);
-    const [second] = readable("a");
+    const second: Readable<string> = writable("a");
     const single = derived(first, (value) => {
       expectTypeOf(value).toEqualTypeOf<number>();
       return String(value);
@@ -182,18 +182,6 @@ describe("derived", () => {
     expect(value.get()).toBe(2);
     source.set(2);
     expect(value.get()).toBe(4);
-  });
-
-  it("updates from a read-only input through its independent setter", () => {
-    const [source, set] = readable(1);
-    const compute = vi.fn((next: number) => next * 2);
-    const value = derived(source, compute);
-
-    expect(compute).not.toHaveBeenCalled();
-    expect(value.get()).toBe(2);
-    set(2);
-    expect(value.get()).toBe(4);
-    expect(compute.mock.calls).toEqual([[1], [2]]);
   });
 
   it("passes an array-valued single source as one argument without a receiver", () => {
