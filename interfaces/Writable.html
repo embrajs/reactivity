@@ -60,7 +60,7 @@
           <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
             <li><a href="" aria-current="page">Writable</a></li>
           </ul>
-          <h1>Interface Writable&lt;T&gt;</h1>
+          <h1>Interface Writable&lt;T, S&gt;</h1>
         </div>
         <section class="tsd-panel tsd-comment">
           <div class="tsd-comment tsd-typography">
@@ -75,9 +75,12 @@
           ><span class="tsd-signature-symbol">&lt;</span
           ><a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a>
           <span class="tsd-signature-symbol">=</span> <span class="tsd-signature-type">any</span
-          ><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">{</span><br>    <a
-            class="tsd-kind-property"
-            href="#contract_symbol"
+          ><span class="tsd-signature-symbol">,</span>
+          <a class="tsd-signature-type tsd-kind-type-parameter" href="#s">S</a>
+          <span class="tsd-signature-symbol">=</span>
+          <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a><span class="tsd-signature-symbol"
+            >&gt;</span
+          > <span class="tsd-signature-symbol">{</span><br>    <a class="tsd-kind-property" href="#contract_symbol"
             >&quot;[CONTRACT_SYMBOL]&quot;</a
           ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;v1&quot;</span
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#set">set</a
@@ -85,16 +88,22 @@
           <a href="../types/Setter.html" class="tsd-signature-type tsd-kind-type-alias">Setter</a><span
             class="tsd-signature-symbol"
             >&lt;</span
-          ><a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a
-          ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br>    <a
-            class="tsd-kind-property"
-            href="#value"
-            >value</a
+          ><a class="tsd-signature-type tsd-kind-type-parameter" href="#s">S</a
+          ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br>    <span
+            class="tsd-signature-keyword"
+            >get</span
+          > <a class="tsd-kind-get-signature" href="#valuevalue">value</a><span class="tsd-signature-symbol">()</span
           ><span class="tsd-signature-symbol">:</span>
           <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a><span class="tsd-signature-symbol"
             >;</span
-          ><br>    <a class="tsd-kind-call-signature" href="#get-1">get</a><span class="tsd-signature-symbol">()</span
-          ><span class="tsd-signature-symbol">:</span>
+          ><br>    <span class="tsd-signature-keyword">set</span>
+          <a class="tsd-kind-set-signature" href="#valuevalue-1">value</a><span class="tsd-signature-symbol">(</span
+          ><span class="tsd-kind-parameter">value</span><span class="tsd-signature-symbol">:</span>
+          <a class="tsd-signature-type tsd-kind-type-parameter" href="#s">S</a><span class="tsd-signature-symbol"
+            >)</span
+          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span
+          ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-call-signature" href="#get-1">get</a
+          ><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span>
           <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a><span class="tsd-signature-symbol"
             >;</span
           ><br>    <a class="tsd-kind-call-signature" href="#peek-1">peek</a><span class="tsd-signature-symbol">()</span
@@ -136,7 +145,7 @@
           <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a><span class="tsd-signature-symbol"
             >)</span
           > <span class="tsd-signature-symbol">=&gt;</span>
-          <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a><span class="tsd-signature-symbol"
+          <a class="tsd-signature-type tsd-kind-type-parameter" href="#s">S</a><span class="tsd-signature-symbol"
             >)</span
           ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-call-signature" href="#valueof-1"
@@ -153,10 +162,24 @@
               <span id="t"
                 ><span class="tsd-kind-type-parameter">T</span> = <span class="tsd-signature-type">any</span></span
               >
+              <div class="tsd-comment tsd-typography"><p>The value type returned when reading.</p></div>
+            </li>
+            <li>
+              <span id="s"
+                ><span class="tsd-kind-type-parameter">S</span> =
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a></span
+              >
+              <div class="tsd-comment tsd-typography">
+                <p>
+                  The input type accepted by <a href="#set" class="tsd-kind-property">set</a>,
+                  <a href="#value" class="tsd-kind-accessor">value</a>, and
+                  <a href="#update" class="tsd-kind-method">update</a>. Defaults to <code>T</code>.
+                </p>
+              </div>
             </li>
           </ul>
         </section>
-        <section class="tsd-panel tsd-hierarchy" data-refl="132">
+        <section class="tsd-panel tsd-hierarchy" data-refl="140">
           <h4>Hierarchy (<a href="../hierarchy.html#Writable">View Summary</a>)</h4>
           <ul class="tsd-hierarchy">
             <li class="tsd-hierarchy-item">
@@ -175,8 +198,8 @@
             <li>
               Defined in
               <a
-                href="https://github.com/embrajs/reactivity/blob/27a1101e1247ef4c86c40ca6d93ac9d295f69985/src/types.ts#L206"
-                >src/types.ts:206</a
+                href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/types.ts#L209"
+                >src/types.ts:209</a
               >
             </li>
           </ul>
@@ -210,9 +233,20 @@
                         <use href="../assets/icons.svg#icon-1024"></use>
                       </svg><span>set</span></a
                     >
+                  </div>
+                </section>
+                <section class="tsd-index-section">
+                  <h3 class="tsd-index-heading tsd-anchor-link" id="accessors">
+                    Accessors<a href="#accessors" aria-label="Permalink" class="tsd-anchor-icon"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <use href="../assets/icons.svg#icon-anchor"></use>
+                      </svg></a
+                    >
+                  </h3>
+                  <div class="tsd-index-list">
                     <a href="#value" class="tsd-index-link"
-                      ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
-                        <use href="../assets/icons.svg#icon-1024"></use>
+                      ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor">
+                        <use href="../assets/icons.svg#icon-262144"></use>
                       </svg><span>value</span></a
                     >
                   </div>
@@ -302,7 +336,7 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/reactivity/blob/27a1101e1247ef4c86c40ca6d93ac9d295f69985/src/types.ts#L111"
+                      href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/types.ts#L111"
                       >src/types.ts:111</a
                     >
                   </li>
@@ -323,7 +357,7 @@
                 <a href="../types/Setter.html" class="tsd-signature-type tsd-kind-type-alias">Setter</a><span
                   class="tsd-signature-symbol"
                   >&lt;</span
-                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#s">S</a
                 ><span class="tsd-signature-symbol">&gt;</span>
               </div>
               <div class="tsd-comment tsd-typography">
@@ -358,13 +392,27 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/reactivity/blob/27a1101e1247ef4c86c40ca6d93ac9d295f69985/src/types.ts#L231"
-                      >src/types.ts:231</a
+                      href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/types.ts#L235"
+                      >src/types.ts:235</a
                     >
                   </li>
                 </ul>
               </aside>
             </section>
+          </section>
+        </details>
+        <details class="tsd-panel-group tsd-member-group tsd-accordion" open>
+          <summary class="tsd-accordion-summary" data-key="section-Accessors">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <use href="../assets/icons.svg#icon-chevronDown"></use>
+            </svg>
+            <h2 class="tsd-anchor-link" id="accessors-1">
+              Accessors<a href="#accessors-1" aria-label="Permalink" class="tsd-anchor-icon"
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a
+              >
+            </h2>
+          </summary>
+          <section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="value">
                 <span>value</span
@@ -374,32 +422,88 @@
                   </svg></a
                 >
               </h3>
-              <div class="tsd-signature">
-                <span class="tsd-kind-property">value</span><span class="tsd-signature-symbol">:</span>
-                <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a>
-              </div>
-              <div class="tsd-comment tsd-typography">
-                <p>Current value.</p>
-                <p>
-                  Reading behaves like <a href="#get" class="tsd-kind-method">get</a> and tracks inside
-                  <a href="../functions/computed.html" class="tsd-kind-function">computed</a> or
-                  <a href="../functions/watch.html" class="tsd-kind-function">watch</a>. Assigning delegates to
-                  <a href="#set" class="tsd-kind-property">set</a>, updating the value and notifying dependents if
-                  changed according to the configured equality check.
-                </p>
-              </div>
-              <aside class="tsd-sources">
-                <p>Overrides <a href="Readable.html">Readable</a>.<a href="Readable.html#value">value</a></p>
-                <ul>
-                  <li>
-                    Defined in
-                    <a
-                      href="https://github.com/embrajs/reactivity/blob/27a1101e1247ef4c86c40ca6d93ac9d295f69985/src/types.ts#L214"
-                      >src/types.ts:214</a
-                    >
-                  </li>
-                </ul>
-              </aside>
+              <ul class="tsd-signatures">
+                <li>
+                  <div class="tsd-signature" id="valuevalue">
+                    <span class="tsd-signature-keyword">get</span> <span class="tsd-kind-get-signature">value</span
+                    ><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span>
+                    <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a>
+                  </div>
+                  <div class="tsd-description">
+                    <div class="tsd-comment tsd-typography">
+                      <p>Current value.</p>
+                      <p>
+                        Reading behaves like <a href="#get" class="tsd-kind-method">get</a> and tracks inside
+                        <a href="../functions/computed.html" class="tsd-kind-function">computed</a> or
+                        <a href="../functions/watch.html" class="tsd-kind-function">watch</a>. Assigning delegates to
+                        <a href="#set" class="tsd-kind-property">set</a>, updating the value and notifying dependents if
+                        changed according to the configured equality check.
+                      </p>
+                    </div>
+                    <h4 class="tsd-returns-title">
+                      Returns <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a>
+                    </h4>
+                    <aside class="tsd-sources">
+                      <p>Overrides Readable.value</p>
+                      <ul>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/types.ts#L217"
+                            >src/types.ts:217</a
+                          >
+                        </li>
+                      </ul>
+                    </aside>
+                  </div>
+                </li>
+                <li>
+                  <div class="tsd-signature" id="valuevalue-1">
+                    <span class="tsd-signature-keyword">set</span> <span class="tsd-kind-set-signature">value</span
+                    ><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">value</span
+                    ><span class="tsd-signature-symbol">:</span>
+                    <a class="tsd-signature-type tsd-kind-type-parameter" href="#s">S</a><span
+                      class="tsd-signature-symbol"
+                      >)</span
+                    ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span>
+                  </div>
+                  <div class="tsd-description">
+                    <div class="tsd-comment tsd-typography">
+                      <p>Current value (shorthand for <a href="Readable.html#get" class="tsd-kind-method">get</a>).</p>
+                      <p>
+                        Reading inside <a href="../functions/computed.html" class="tsd-kind-function">computed</a> or
+                        <a href="../functions/watch.html" class="tsd-kind-function">watch</a> tracks this source as a
+                        dependency. Use <a href="../functions/untrack.html" class="tsd-kind-function">untrack</a> to
+                        read without tracking.
+                      </p>
+                    </div>
+                    <div class="tsd-parameters">
+                      <h4 class="tsd-parameters-title">Parameters</h4>
+                      <ul class="tsd-parameter-list">
+                        <li>
+                          <span
+                            ><span class="tsd-kind-parameter">value</span>:
+                            <a class="tsd-signature-type tsd-kind-type-parameter" href="#s">S</a></span
+                          >
+                        </li>
+                      </ul>
+                    </div>
+                    <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
+                    <aside class="tsd-sources">
+                      <p>Overrides Readable.value</p>
+                      <ul>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/types.ts#L218"
+                            >src/types.ts:218</a
+                          >
+                        </li>
+                      </ul>
+                    </aside>
+                  </div>
+                </li>
+              </ul>
             </section>
           </section>
         </details>
@@ -471,7 +575,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/reactivity/blob/27a1101e1247ef4c86c40ca6d93ac9d295f69985/src/types.ts#L132"
+                            href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/types.ts#L132"
                             >src/types.ts:132</a
                           >
                         </li>
@@ -539,7 +643,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/reactivity/blob/27a1101e1247ef4c86c40ca6d93ac9d295f69985/src/types.ts#L151"
+                            href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/types.ts#L151"
                             >src/types.ts:151</a
                           >
                         </li>
@@ -645,7 +749,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/reactivity/blob/27a1101e1247ef4c86c40ca6d93ac9d295f69985/src/types.ts#L173"
+                            href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/types.ts#L173"
                             >src/types.ts:173</a
                           >
                         </li>
@@ -710,7 +814,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/reactivity/blob/27a1101e1247ef4c86c40ca6d93ac9d295f69985/src/types.ts#L182"
+                            href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/types.ts#L182"
                             >src/types.ts:182</a
                           >
                         </li>
@@ -763,7 +867,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/reactivity/blob/27a1101e1247ef4c86c40ca6d93ac9d295f69985/src/types.ts#L190"
+                            href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/types.ts#L190"
                             >src/types.ts:190</a
                           >
                         </li>
@@ -793,7 +897,7 @@
                       class="tsd-signature-symbol"
                       >)</span
                     > <span class="tsd-signature-symbol">=&gt;</span>
-                    <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a><span
+                    <a class="tsd-signature-type tsd-kind-type-parameter" href="#s">S</a><span
                       class="tsd-signature-symbol"
                       >)</span
                     ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span
@@ -828,7 +932,7 @@
                               class="tsd-signature-symbol"
                               >)</span
                             > <span class="tsd-signature-symbol">=&gt;</span>
-                            <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a></span
+                            <a class="tsd-signature-type tsd-kind-type-parameter" href="#s">S</a></span
                           >
                         </li>
                       </ul>
@@ -853,8 +957,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/reactivity/blob/27a1101e1247ef4c86c40ca6d93ac9d295f69985/src/types.ts#L253"
-                            >src/types.ts:253</a
+                            href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/types.ts#L257"
+                            >src/types.ts:257</a
                           >
                         </li>
                       </ul>
@@ -909,7 +1013,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/reactivity/blob/27a1101e1247ef4c86c40ca6d93ac9d295f69985/src/types.ts#L198"
+                            href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/types.ts#L198"
                             >src/types.ts:198</a
                           >
                         </li>
@@ -968,9 +1072,20 @@
                     ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
                       <use href="../assets/icons.svg#icon-1024"></use>
                     </svg><span>set</span></a
-                  ><a href="#value"
-                    ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
-                      <use href="../assets/icons.svg#icon-1024"></use>
+                  >
+                </div>
+              </details>
+              <details open class="tsd-accordion tsd-page-navigation-section">
+                <summary class="tsd-accordion-summary" data-key="section-Accessors">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-chevronDown"></use>
+                  </svg
+                  >Accessors
+                </summary>
+                <div>
+                  <a href="#value"
+                    ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor">
+                      <use href="../assets/icons.svg#icon-262144"></use>
                     </svg><span>value</span></a
                   >
                 </div>

@@ -160,7 +160,7 @@
                       >
                     </h4>
                     <pre
-                    ><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">user</span><span class="hl-1"> = </span><span class="hl-0">writable</span><span class="hl-1">&lt;</span><span class="hl-13">User</span><span class="hl-1"> | </span><span class="hl-13">null</span><span class="hl-1">&gt;(</span><span class="hl-5">null</span><span class="hl-1">);</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">loaded</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-0">until</span><span class="hl-1">(</span><span class="hl-4">user</span><span class="hl-1">.</span><span class="hl-4">get</span><span class="hl-1">);</span><br/><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">controller</span><span class="hl-1"> = </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">AbortController</span><span class="hl-1">();</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-0">until</span><span class="hl-1">(() </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">count</span><span class="hl-1">.</span><span class="hl-4">value</span><span class="hl-1"> &gt;= </span><span class="hl-9">3</span><span class="hl-1">, { </span><span class="hl-4">signal:</span><span class="hl-1"> </span><span class="hl-4">controller</span><span class="hl-1">.</span><span class="hl-4">signal</span><span class="hl-1"> });</span>
+                    ><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">user</span><span class="hl-1"> = </span><span class="hl-0">writable</span><span class="hl-1">&lt;</span><span class="hl-10">User</span><span class="hl-1"> | </span><span class="hl-10">null</span><span class="hl-1">&gt;(</span><span class="hl-5">null</span><span class="hl-1">);</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">loaded</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-0">until</span><span class="hl-1">(</span><span class="hl-4">user</span><span class="hl-1">.</span><span class="hl-4">get</span><span class="hl-1">);</span><br/><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">controller</span><span class="hl-1"> = </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">AbortController</span><span class="hl-1">();</span><br/><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-0">until</span><span class="hl-1">(() </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">count</span><span class="hl-1">.</span><span class="hl-4">value</span><span class="hl-1"> &gt;= </span><span class="hl-9">3</span><span class="hl-1">, { </span><span class="hl-4">signal:</span><span class="hl-1"> </span><span class="hl-4">controller</span><span class="hl-1">.</span><span class="hl-4">signal</span><span class="hl-1"> });</span>
 </code><button type="button">Copy</button></pre>
                   </div>
                 </div>
@@ -169,8 +169,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/reactivity/blob/27a1101e1247ef4c86c40ca6d93ac9d295f69985/src/reactivity.ts#L253"
-                        >src/reactivity.ts:253</a
+                        href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/reactivity.ts#L275"
+                        >src/reactivity.ts:275</a
                       >
                     </li>
                   </ul>

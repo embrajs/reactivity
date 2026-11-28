@@ -2,22 +2,37 @@
 
 For exact TypeScript signatures and JSDoc, read `node_modules/@embra/reactivity/dist/{index,react,debug}.d.mts`.
 
-**Not provided** (do not invent or assume): no `Proxy`, no `scope`/`effectScope` (use `@embra/disposable`), no writable `computed`, no general `shallowEqual` (only `arrayShallowEqual`).
+**Not provided** (do not invent or assume): no `Proxy`, no `scope`/`effectScope` (use `@embra/disposable`), no `computed({ get, set })` overload (use `attachSetter()` to attach a custom setter to a `Readable`), no general `shallowEqual` (only `arrayShallowEqual`).
 
 ## 1. State, Ownership & Equality
 
-- Default to `writable()` and type public boundaries as `Readable<T>` / `Writable<T>` to hide writes and `Owned<T>.dispose()` at the type level. Only use `readable()` when strict runtime write isolation is required.
+- Use `writable()` for mutable state and type public boundaries as `Readable<T>` / `Writable<T, S>` to hide writes and `Owned<T>.dispose()` at the type level.
+- Use `attachSetter(source, setter)` to attach or replace `set` in place on any `Readable<T>` (including `Writable`, `computed()`, or `derived()`), returning `Writable<T, S>` (preserving `Owned`). When replacing the setter on an existing `Writable`, capture `const prevSet = source.set` beforehand so `setter` does not recurse into `source.set`.
 - For grouped lifecycle cleanup, `Owned<T>` (`dispose()` / `[Symbol.dispose]()`) and cleanup functions from `watch()` / `subscribe()` compose directly into `@embra/disposable` (`scope.use(...)`), and `scope.dispose` can be returned directly from `watch()`.
 - Never mutate plain objects or arrays in place — replace the value or use a reactive collection.
 
 ```ts
-import { arrayShallowEqual, writable, type Readable } from "@embra/reactivity";
+import { arrayShallowEqual, attachSetter, derived, writable, type Readable } from "@embra/reactivity";
 
 // Default: writable() internally, expose Readable<T> at the boundary (hides set & dispose)
 function createCounter(initial = 0): { count$: Readable<number>; inc: () => void; dispose: () => void } {
   const count$ = writable(initial);
   return { count$, inc: () => count$.update((n) => n + 1), dispose: () => count$.dispose() };
 }
+
+// Two-way derived view with a custom setter
+const celsius$ = writable(0);
+const fahrenheit$ = attachSetter(
+  derived(celsius$, (c) => (c * 9) / 5 + 32),
+  (f: number) => celsius$.set(((f - 32) * 5) / 9),
+);
+
+// Wrapping an existing Writable's setter (with a wider write type): save prevSet first to avoid recursion
+const volume$ = writable(50);
+const setRawVolume = volume$.set;
+const safeVolume$ = attachSetter(volume$, (v: number | string) => {
+  setRawVolume(Math.min(100, Math.max(0, Number(v))));
+});
 
 // Equality defaults to Object.is; pass arrayShallowEqual or false (always notify)
 const items$ = writable<string[]>([], { equal: arrayShallowEqual });

@@ -68,22 +68,31 @@
               <div class="tsd-signature tsd-anchor-link" id="iswritable">
                 <span class="tsd-kind-call-signature">isWritable</span><span class="tsd-signature-symbol">&lt;</span
                 ><a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritablet">T</a
-                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span
-                ><span class="tsd-kind-parameter">value</span><span class="tsd-signature-symbol">:</span>
+                ><span class="tsd-signature-symbol">,</span>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritables">S</a>
+                <span class="tsd-signature-symbol">=</span>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritablet">T</a><span
+                  class="tsd-signature-symbol"
+                  >&gt;</span
+                ><span class="tsd-signature-symbol">(</span><br>    <span class="tsd-kind-parameter">value</span
+                ><span class="tsd-signature-symbol">:</span>
                 <a href="../interfaces/Readable.html" class="tsd-signature-type tsd-kind-interface">Readable</a><span
                   class="tsd-signature-symbol"
                   >&lt;</span
                 ><a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritablet">T</a
                 ><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span>
                 <span class="tsd-signature-type">null</span> <span class="tsd-signature-symbol">|</span>
-                <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">)</span
-                ><span class="tsd-signature-symbol">:</span> <span class="tsd-kind-parameter">value</span>
-                <span class="tsd-signature-keyword">is</span>
+                <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">,</span><br>
+                <span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
+                <span class="tsd-kind-parameter">value</span> <span class="tsd-signature-keyword">is</span>
                 <a href="../interfaces/Writable.html" class="tsd-signature-type tsd-kind-interface">Writable</a><span
                   class="tsd-signature-symbol"
                   >&lt;</span
                 ><a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritablet">T</a
-                ><span class="tsd-signature-symbol">&gt;</span
+                ><span class="tsd-signature-symbol">,</span>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritables">S</a><span
+                  class="tsd-signature-symbol"
+                  >&gt;</span
                 ><a href="#iswritable" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -102,6 +111,12 @@
                   <ul class="tsd-type-parameter-list">
                     <li>
                       <span id="iswritablet"><span class="tsd-kind-type-parameter">T</span></span>
+                    </li>
+                    <li>
+                      <span id="iswritables"
+                        ><span class="tsd-kind-type-parameter">S</span> =
+                        <a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritablet">T</a></span
+                      >
                     </li>
                   </ul>
                 </section>
@@ -128,14 +143,18 @@
                     class="tsd-signature-symbol"
                     >&lt;</span
                   ><a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritablet">T</a
-                  ><span class="tsd-signature-symbol">&gt;</span>
+                  ><span class="tsd-signature-symbol">,</span>
+                  <a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritables">S</a><span
+                    class="tsd-signature-symbol"
+                    >&gt;</span
+                  >
                 </h4>
                 <aside class="tsd-sources">
                   <ul>
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/reactivity/blob/27a1101e1247ef4c86c40ca6d93ac9d295f69985/src/reactivity.ts#L67"
+                        href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/reactivity.ts#L67"
                         >src/reactivity.ts:67</a
                       >
                     </li>
@@ -148,16 +167,24 @@
                 <span class="tsd-kind-call-signature">isWritable</span><span class="tsd-signature-symbol">&lt;</span
                 ><a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritablet-1">T</a>
                 <span class="tsd-signature-symbol">=</span> <span class="tsd-signature-type">any</span
-                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span
-                ><span class="tsd-kind-parameter">value</span><span class="tsd-signature-symbol">:</span>
-                <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">)</span
-                ><span class="tsd-signature-symbol">:</span> <span class="tsd-kind-parameter">value</span>
-                <span class="tsd-signature-keyword">is</span>
+                ><span class="tsd-signature-symbol">,</span>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritables-1">S</a>
+                <span class="tsd-signature-symbol">=</span>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritablet-1">T</a><span
+                  class="tsd-signature-symbol"
+                  >&gt;</span
+                ><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">value</span
+                ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span
+                ><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
+                <span class="tsd-kind-parameter">value</span> <span class="tsd-signature-keyword">is</span>
                 <a href="../interfaces/Writable.html" class="tsd-signature-type tsd-kind-interface">Writable</a><span
                   class="tsd-signature-symbol"
                   >&lt;</span
                 ><a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritablet-1">T</a
-                ><span class="tsd-signature-symbol">&gt;</span
+                ><span class="tsd-signature-symbol">,</span>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritables-1">S</a><span
+                  class="tsd-signature-symbol"
+                  >&gt;</span
                 ><a href="#iswritable-1" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -180,6 +207,12 @@
                         <span class="tsd-signature-type">any</span></span
                       >
                     </li>
+                    <li>
+                      <span id="iswritables-1"
+                        ><span class="tsd-kind-type-parameter">S</span> =
+                        <a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritablet-1">T</a></span
+                      >
+                    </li>
                   </ul>
                 </section>
                 <div class="tsd-parameters">
@@ -199,14 +232,18 @@
                     class="tsd-signature-symbol"
                     >&lt;</span
                   ><a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritablet-1">T</a
-                  ><span class="tsd-signature-symbol">&gt;</span>
+                  ><span class="tsd-signature-symbol">,</span>
+                  <a class="tsd-signature-type tsd-kind-type-parameter" href="#iswritables-1">S</a><span
+                    class="tsd-signature-symbol"
+                    >&gt;</span
+                  >
                 </h4>
                 <aside class="tsd-sources">
                   <ul>
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/reactivity/blob/27a1101e1247ef4c86c40ca6d93ac9d295f69985/src/reactivity.ts#L73"
+                        href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/reactivity.ts#L73"
                         >src/reactivity.ts:73</a
                       >
                     </li>
