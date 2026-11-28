@@ -76,12 +76,14 @@ export function isWritable(value: unknown): value is Writable {
 }
 
 /**
- * Attaches or replaces the {@link Writable.set | set} method on `source` in place,
- * returning the same node typed as {@link Writable}.
+ * Attaches or replaces the {@link Writable.set | set} method on an {@link Owned}
+ * `source` in place, returning the same node typed as `Owned<Writable<T, S>>`.
  *
- * Accepts any {@link Readable} (including an existing {@link Writable}, {@link computed},
- * or {@link derived}). The setter may accept a different input type `S` from the read type `T`.
+ * Requires `Owned<Readable<T>>` (such as a node created by {@link writable}, {@link computed},
+ * or {@link derived}) so borrowed `Readable<T>` views cannot mutate an upstream owner's setter.
+ * To add a custom setter to a borrowed `Readable<T>`, wrap it with `derived(source, (v) => v)` first.
  *
+ * The setter may accept a different input type `S` from the read type `T`.
  * When replacing the setter of an existing {@link Writable}, capture `const prevSet = source.set`
  * beforehand rather than calling `source.set` inside `setter` (which would recurse).
  *
@@ -96,17 +98,9 @@ export function isWritable(value: unknown): value is Writable {
  *
  * @category Primitives
  */
-export function attachSetter<T, S = T>(source: Owned<Readable<T>>, setter: Setter<S>): Owned<Writable<T, S>>;
-/**
- * Attaches or replaces the {@link Writable.set | set} method on `source` in place,
- * returning the same node typed as {@link Writable}.
- *
- * @category Primitives
- */
-export function attachSetter<T, S = T>(source: Readable<T>, setter: Setter<S>): Writable<T, S>;
-export function attachSetter<T, S = T>(source: Readable<T>, setter: Setter<S>): Writable<T, S> {
-  (source as Writable<T, S>).set = setter;
-  return source as Writable<T, S>;
+export function attachSetter<T, S = T>(source: Owned<Readable<T>>, setter: Setter<S>): Owned<Writable<T, S>> {
+  (source as Owned<Writable<T, S>>).set = setter;
+  return source as Owned<Writable<T, S>>;
 }
 
 /**

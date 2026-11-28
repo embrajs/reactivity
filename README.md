@@ -74,7 +74,7 @@ stop();
 
 ### State & Encapsulation (`writable` / `attachSetter`)
 
-Use `writable()` for mutable state and expose `Readable<T>` at module boundaries to hide writes and `dispose()` at the type level. Use `attachSetter()` to attach a custom write path to a `derived` / `computed` node or wrap an existing `Writable`'s setter (optionally with a different input type `Writable<T, S>`):
+Use `writable()` for mutable state and expose `Readable<T>` at module boundaries to hide writes and `dispose()` at the type level. Use `attachSetter()` to attach a custom write path to an `Owned` `derived` / `computed` node or wrap an `Owned` `Writable`'s setter (optionally with a different input type `Writable<T, S>`):
 
 ```ts
 import { arrayShallowEqual, attachSetter, derived, type Readable, writable } from "@embra/reactivity";

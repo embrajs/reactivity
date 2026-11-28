@@ -92,7 +92,7 @@ describe("attachSetter", () => {
     stop();
   });
 
-  it("supports distinct read and write types on Writable and preserves Owned", () => {
+  it("supports distinct read and write types on Writable and requires Owned", () => {
     const owned = writable(1);
     const ownedAttached = attachSetter(owned, (value: string) => {
       owned.set(Number(value));
@@ -102,11 +102,10 @@ describe("attachSetter", () => {
     expectTypeOf(ownedAttached.value).toEqualTypeOf<number>();
     expectTypeOf(ownedAttached.set).toEqualTypeOf<(value: string) => void>();
 
-    const unowned: Readable<number> = owned;
-    const unownedAttached = attachSetter(unowned, (value: string) => {
-      owned.set(Number(value));
-    });
-    expectTypeOf(unownedAttached).toEqualTypeOf<Writable<number, string>>();
+    const borrowed: Readable<number> = owned;
+    // @ts-expect-error borrowed Readable cannot have its setter mutated in place
+    const _rejected = () => attachSetter(borrowed, (value: string) => owned.set(Number(value)));
+    void _rejected;
 
     const sameType = attachSetter(owned, (value) => {
       owned.set(value);
@@ -114,7 +113,7 @@ describe("attachSetter", () => {
     expectTypeOf(sameType).toEqualTypeOf<Owned<Writable<number, number>>>();
     expectTypeOf(sameType).toEqualTypeOf<Owned<Writable<number>>>();
 
-    const maybeWritable: Readable<number> | null = unownedAttached;
+    const maybeWritable: Readable<number> | null = ownedAttached;
     if (isWritable<number, string>(maybeWritable)) {
       expectTypeOf(maybeWritable).toEqualTypeOf<Writable<number, string>>();
     }
