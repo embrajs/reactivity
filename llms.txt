@@ -7,7 +7,7 @@ For exact TypeScript signatures and JSDoc, read `node_modules/@embra/reactivity/
 ## 1. State, Ownership & Equality
 
 - Use `writable()` for mutable state and type public boundaries as `Readable<T>` / `Writable<T, S>` to hide writes and `Owned<T>.dispose()` at the type level.
-- Use `attachSetter(source, setter)` to attach or replace `set` in place on any `Readable<T>` (including `Writable`, `computed()`, or `derived()`), returning `Writable<T, S>` (preserving `Owned`). When replacing the setter on an existing `Writable`, capture `const prevSet = source.set` beforehand so `setter` does not recurse into `source.set`.
+- Use `attachSetter(source, setter)` to attach or replace `set` in place on an `Owned<Readable<T>>` (`writable()`, `computed()`, or `derived()`), returning `Owned<Writable<T, S>>`. Borrowed `Readable<T>` views cannot be mutated in place — wrap with `derived(borrowed$, (v) => v)` first. When replacing the setter on an existing `Writable`, capture `const prevSet = source.set` beforehand so `setter` does not recurse into `source.set`.
 - For grouped lifecycle cleanup, `Owned<T>` (`dispose()` / `[Symbol.dispose]()`) and cleanup functions from `watch()` / `subscribe()` compose directly into `@embra/disposable` (`scope.use(...)`), and `scope.dispose` can be returned directly from `watch()`.
 - Never mutate plain objects or arrays in place — replace the value or use a reactive collection.
 

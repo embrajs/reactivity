@@ -112,19 +112,23 @@
                 <div class="tsd-comment tsd-typography">
                   <p>
                     Attaches or replaces the
-                    <a href="../interfaces/Writable.html#set" class="tsd-kind-property">set</a> method on
+                    <a href="../interfaces/Writable.html#set" class="tsd-kind-property">set</a> method on an
+                    <a href="../types/Owned.html" class="tsd-kind-type-alias">Owned</a>
                     <code>source</code> in place, returning the same node typed as
-                    <a href="../interfaces/Writable.html" class="tsd-kind-interface">Writable</a>.
+                    <code>Owned&lt;Writable&lt;T, S&gt;&gt;</code>.
                   </p>
                   <p>
-                    Accepts any <a href="../interfaces/Readable.html" class="tsd-kind-interface">Readable</a> (including
-                    an existing <a href="../interfaces/Writable.html" class="tsd-kind-interface">Writable</a>,
+                    Requires <code>Owned&lt;Readable&lt;T&gt;&gt;</code> (such as a node created by
+                    <a href="writable.html" class="tsd-kind-function">writable</a>,
                     <a href="computed.html" class="tsd-kind-function">computed</a>, or
-                    <a href="derived.html" class="tsd-kind-function">derived</a>). The setter may accept a different
-                    input type <code>S</code> from the read type <code>T</code>.
+                    <a href="derived.html" class="tsd-kind-function">derived</a>) so borrowed
+                    <code>Readable&lt;T&gt;</code> views cannot mutate an upstream owner's setter. To add a custom
+                    setter to a borrowed <code>Readable&lt;T&gt;</code>, wrap it with
+                    <code>derived(source, (v) =&gt; v)</code> first.
                   </p>
                   <p>
-                    When replacing the setter of an existing
+                    The setter may accept a different input type <code>S</code> from the read type <code>T</code>. When
+                    replacing the setter of an existing
                     <a href="../interfaces/Writable.html" class="tsd-kind-interface">Writable</a>, capture
                     <code>const prevSet = source.set</code>
                     beforehand rather than calling <code>source.set</code> inside <code>setter</code> (which would
@@ -204,119 +208,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/reactivity.ts#L99"
-                        >src/reactivity.ts:99</a
-                      >
-                    </li>
-                  </ul>
-                </aside>
-              </div>
-            </li>
-            <li class="">
-              <div class="tsd-signature tsd-anchor-link" id="attachsetter-1">
-                <span class="tsd-kind-call-signature">attachSetter</span><span class="tsd-signature-symbol">&lt;</span
-                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsettert-1">T</a
-                ><span class="tsd-signature-symbol">,</span>
-                <a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsetters-1">S</a>
-                <span class="tsd-signature-symbol">=</span>
-                <a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsettert-1">T</a><span
-                  class="tsd-signature-symbol"
-                  >&gt;</span
-                ><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">source</span
-                ><span class="tsd-signature-symbol">:</span>
-                <a href="../interfaces/Readable.html" class="tsd-signature-type tsd-kind-interface">Readable</a><span
-                  class="tsd-signature-symbol"
-                  >&lt;</span
-                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsettert-1">T</a
-                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span>
-                <span class="tsd-kind-parameter">setter</span><span class="tsd-signature-symbol">:</span>
-                <a href="../types/Setter.html" class="tsd-signature-type tsd-kind-type-alias">Setter</a><span
-                  class="tsd-signature-symbol"
-                  >&lt;</span
-                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsetters-1">S</a
-                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span
-                ><span class="tsd-signature-symbol">:</span>
-                <a href="../interfaces/Writable.html" class="tsd-signature-type tsd-kind-interface">Writable</a><span
-                  class="tsd-signature-symbol"
-                  >&lt;</span
-                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsettert-1">T</a
-                ><span class="tsd-signature-symbol">,</span>
-                <a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsetters-1">S</a><span
-                  class="tsd-signature-symbol"
-                  >&gt;</span
-                ><a href="#attachsetter-1" aria-label="Permalink" class="tsd-anchor-icon"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="../assets/icons.svg#icon-anchor"></use>
-                  </svg></a
-                >
-              </div>
-              <div class="tsd-description">
-                <div class="tsd-comment tsd-typography">
-                  <p>
-                    Attaches or replaces the
-                    <a href="../interfaces/Writable.html#set" class="tsd-kind-property">set</a> method on
-                    <code>source</code> in place, returning the same node typed as
-                    <a href="../interfaces/Writable.html" class="tsd-kind-interface">Writable</a>.
-                  </p>
-                </div>
-                <section class="tsd-panel">
-                  <h4>Type Parameters</h4>
-                  <ul class="tsd-type-parameter-list">
-                    <li>
-                      <span id="attachsettert-1"><span class="tsd-kind-type-parameter">T</span></span>
-                    </li>
-                    <li>
-                      <span id="attachsetters-1"
-                        ><span class="tsd-kind-type-parameter">S</span> =
-                        <a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsettert-1">T</a></span
-                      >
-                    </li>
-                  </ul>
-                </section>
-                <div class="tsd-parameters">
-                  <h4 class="tsd-parameters-title">Parameters</h4>
-                  <ul class="tsd-parameter-list">
-                    <li>
-                      <span
-                        ><span class="tsd-kind-parameter">source</span>:
-                        <a href="../interfaces/Readable.html" class="tsd-signature-type tsd-kind-interface"
-                          >Readable</a
-                        ><span class="tsd-signature-symbol">&lt;</span
-                        ><a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsettert-1">T</a
-                        ><span class="tsd-signature-symbol">&gt;</span></span
-                      >
-                    </li>
-                    <li>
-                      <span
-                        ><span class="tsd-kind-parameter">setter</span>:
-                        <a href="../types/Setter.html" class="tsd-signature-type tsd-kind-type-alias">Setter</a><span
-                          class="tsd-signature-symbol"
-                          >&lt;</span
-                        ><a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsetters-1">S</a
-                        ><span class="tsd-signature-symbol">&gt;</span></span
-                      >
-                    </li>
-                  </ul>
-                </div>
-                <h4 class="tsd-returns-title">
-                  Returns
-                  <a href="../interfaces/Writable.html" class="tsd-signature-type tsd-kind-interface">Writable</a><span
-                    class="tsd-signature-symbol"
-                    >&lt;</span
-                  ><a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsettert-1">T</a
-                  ><span class="tsd-signature-symbol">,</span>
-                  <a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsetters-1">S</a><span
-                    class="tsd-signature-symbol"
-                    >&gt;</span
-                  >
-                </h4>
-                <aside class="tsd-sources">
-                  <ul>
-                    <li>
-                      Defined in
-                      <a
-                        href="https://github.com/embrajs/reactivity/blob/b2da1243c6d69568d7c48c10d3a5967088333bf4/src/reactivity.ts#L106"
-                        >src/reactivity.ts:106</a
+                        href="https://github.com/embrajs/reactivity/blob/57796b119117764e4cacd983933462b3487c807b/src/reactivity.ts#L101"
+                        >src/reactivity.ts:101</a
                       >
                     </li>
                   </ul>
