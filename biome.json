@@ -22,6 +22,7 @@
         "useLiteralEnumMembers": "off"
       },
       "suspicious": {
+        "noSelfCompare": "off",
         "noRedeclare": "off",
         "noConfusingVoidType": "off",
         "noExplicitAny": "off",

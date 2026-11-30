@@ -106,7 +106,7 @@ const safeVolume$ = withSetter(volume$, (v: number | string) => {
   volume$.set(Math.min(100, Math.max(0, Number(v))));
 });
 
-// Custom equality: defaults to Object.is; pass `false` to always propagate
+// Custom equality: defaults to SameValueZero (NaN === NaN, +0 === -0); pass `false` to always propagate
 const items$ = writable([1, 2, 3], { equal: arrayShallowEqual });
 ```
 

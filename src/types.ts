@@ -20,7 +20,7 @@ export type NormalizedEquality<T> = Equality<T> | false | null;
  * Equality configuration for a reactive value or computed node:
  * - A custom {@link Equality} function.
  * - `false` to disable equality checks and always propagate writes.
- * - `null` or `undefined` to use `Object.is` (default).
+ * - `null` or `undefined` to use `SameValueZero` (default: like `Map`/`Set`, treats `NaN` as equal and `+0`/`-0` as equal).
  *
  * @category Utilities
  */
@@ -54,7 +54,7 @@ export type Owned<T> = T & {
 export interface ReadableOptions<T> {
   /** Optional debug label for the node. */
   name?: string;
-  /** Equality configuration for change detection. Defaults to `Object.is`. */
+  /** Equality configuration for change detection. Defaults to `SameValueZero`. */
   equal?: EqualityConfig<T>;
 }
 
@@ -218,7 +218,7 @@ export interface Writable<T = any, S = T> extends Readable<T> {
   set value(value: S);
   /**
    * Bound setter that writes a new value and notifies dependents if changed
-   * according to the configured equality check (`Object.is` by default).
+   * according to the configured equality check (`SameValueZero` by default).
    *
    * Safe to pass around without a receiver. Must not be called after
    * {@link Owned | dispose()} or during {@link computed} / {@link derived}

@@ -314,6 +314,26 @@ describe("computed", () => {
       stop();
     });
 
+    it("uses SameValueZero for NaN outputs", () => {
+      const source = writable<number>(0);
+      const value = computed(() => (source.get() < 2 ? NaN : source.get()));
+      const spy = vi.fn();
+      const stop = value.subscribe(spy, { sync: true });
+
+      expect(Number.isNaN(spy.mock.calls[0]?.[0])).toBe(true);
+      source.set(1);
+      expect(spy).toHaveBeenCalledTimes(1);
+
+      source.set(2);
+      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy.mock.calls[1]).toEqual([2]);
+
+      source.set(0);
+      expect(spy).toHaveBeenCalledTimes(3);
+      expect(Number.isNaN(spy.mock.calls[2]?.[0])).toBe(true);
+      stop();
+    });
+
     it("retains the cached reference when custom equality returns true", () => {
       const source = writable(0);
       const value = computed(() => ({ id: source.get() % 2 }), { equal: (a, b) => a.id === b.id });

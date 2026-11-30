@@ -146,7 +146,12 @@ function ValueNode<T>(this: ValueNode<T>, value: T, options?: ReadableOptions<T>
       }
     }
     const equal = this.equal_;
-    if (equal === null ? this.value_ !== value : equal === false || different(equal, this.value_, value)) {
+    const prev = this.value_;
+    if (
+      equal === null
+        ? prev !== value && (prev === prev || value === value)
+        : equal === false || different(equal, prev, value)
+    ) {
       if (__DEV__) {
         const prevValue = this.value_;
         this.value_ = value;
@@ -695,10 +700,11 @@ function updateComputed(node: ComputedNode): void {
     const value = node.compute_!();
     // different() owns tracking isolation for custom equality callbacks.
     const equal = node.equal_;
+    const prev = node.value_;
     if (
       equal === null
-        ? node.value_ !== value
-        : equal === false || !(node.flags_ & NodeFlags.Initialized) || different(equal, node.value_, value)
+        ? prev !== value && (prev === prev || value === value)
+        : equal === false || !(node.flags_ & NodeFlags.Initialized) || different(equal, prev, value)
     ) {
       node.value_ = value;
       if (__DEV__) {
@@ -817,10 +823,12 @@ function hasEffectChange(effect: WatchNode): boolean {
           return true;
         }
         const equal = source.equal_;
+        const prev = link.value_;
+        const next = source.value_;
         if (
           equal === null
-            ? link.value_ !== source.value_
-            : equal === false || different(equal, link.value_, source.value_)
+            ? prev !== next && (prev === prev || next === next)
+            : equal === false || different(equal, prev, next)
         ) {
           return true;
         }

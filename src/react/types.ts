@@ -38,7 +38,7 @@ export interface ReactiveProps {
    * Defaults to `true`.
    */
   sync?: boolean;
-  /** Equality configuration for change detection. Defaults to `Object.is`. */
+  /** Equality configuration for change detection. Defaults to `SameValueZero`. */
   equal?: EqualityConfig<ReactNode>;
   /** Optional debug label for the internal computed node. */
   name?: string;

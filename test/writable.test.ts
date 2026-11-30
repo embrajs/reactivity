@@ -80,14 +80,25 @@ describe("writable", () => {
       expect(spy.mock.calls).toEqual([[initial], [next]]);
     });
 
-    it("treats repeated NaN writes as changes", () => {
-      const source = writable(NaN);
+    it("treats repeated NaN writes and coalesced NaN reverts as equal (SameValueZero)", () => {
+      const source = writable<number>(NaN);
       const spy = vi.fn();
-      source.subscribe(spy, { sync: true, immediate: false });
+      const stop = source.subscribe(spy, { sync: true, immediate: false });
 
       source.set(NaN);
       source.set(NaN);
-      expect(spy.mock.calls).toEqual([[NaN], [NaN]]);
+      expect(spy).not.toHaveBeenCalled();
+
+      batch(() => {
+        source.set(1);
+        source.set(NaN);
+      });
+      expect(spy).not.toHaveBeenCalled();
+
+      source.set(1);
+      source.set(NaN);
+      expect(spy.mock.calls).toEqual([[1], [NaN]]);
+      stop();
     });
 
     it("treats signed zeros as equal and retains the stored value", () => {

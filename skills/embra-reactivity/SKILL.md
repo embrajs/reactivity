@@ -39,7 +39,7 @@ const safeVolume$ = withSetter(volume$, (v: number | string) => {
   volume$.set(Math.min(100, Math.max(0, Number(v))));
 });
 
-// Equality defaults to Object.is; pass arrayShallowEqual or false (always notify)
+// Equality defaults to SameValueZero (NaN === NaN, +0 === -0); pass arrayShallowEqual or false (always notify)
 const items$ = writable<string[]>([], { equal: arrayShallowEqual });
 
 // ❌ Bad: in-place mutation does not notify dependents (no Proxy)

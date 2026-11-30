@@ -68,7 +68,7 @@ export function queueChannel<T>(channel: BatchChannel<T> | null, value: T): void
   if (hasChannelListeners(channel)) {
     const items = channel.value_;
     const last = items[items.length - 1];
-    // biome-ignore lint/suspicious/noSelfCompare: SameValueZero check for NaN
+
     if (items.length === 0 || (last !== value && (last === last || value === value))) {
       items.push(value);
     }
