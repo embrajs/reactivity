@@ -99,7 +99,7 @@
 <g transform="translate(0, 24)">
   <g class="stagger" style="animation-delay: 250ms">
     <text x="2" y="15" class="text">{ writable, computed, watch } (core)</text>
-    <text x="303" y="34" class="text">2.35 kB</text>
+    <text x="303" y="34" class="text">2.37 kB</text>
 
     <svg width="288" x="0" y="25">
       <rect rx="5" ry="5" x="0" y="0" width="288" height="8" fill="#fb4c1b37"></rect>
@@ -117,7 +117,7 @@
 
     <svg width="288" x="0" y="25">
       <rect rx="5" ry="5" x="0" y="0" width="288" height="8" fill="#fb4c1b37"></rect>
-      <svg width="76.41549595572585%">
+      <svg width="75.67453625632378%">
         <rect height="8" fill="#fb4a1b" rx="5" ry="5" x="0" y="0" class="progress" style="animation-delay: 700ms" />
       </svg>
     </svg>
@@ -126,12 +126,12 @@
 
 <g transform="translate(0, 104)">
   <g class="stagger" style="animation-delay: 550ms">
-    <text x="2" y="15" class="text">{ derived, batch, isReadable, isWritable, attachSetter, ... }</text>
-    <text x="303" y="34" class="text">298 B</text>
+    <text x="2" y="15" class="text">{ derived, batch, isReadable, isWritable, withSetter, ... } (utils)</text>
+    <text x="303" y="34" class="text">318 B</text>
 
     <svg width="288" x="0" y="25">
       <rect rx="5" ry="5" x="0" y="0" width="288" height="8" fill="#fb4c1b37"></rect>
-      <svg width="12.686249467858662%">
+      <svg width="13.406408094435077%">
         <rect height="8" fill="#fb4a1b" rx="5" ry="5" x="0" y="0" class="progress" style="animation-delay: 850ms" />
       </svg>
     </svg>
@@ -145,7 +145,7 @@
 
     <svg width="288" x="0" y="25">
       <rect rx="5" ry="5" x="0" y="0" width="288" height="8" fill="#fb4c1b37"></rect>
-      <svg width="9.152830991911452%">
+      <svg width="9.06408094435076%">
         <rect height="8" fill="#fb4a1b" rx="5" ry="5" x="0" y="0" class="progress" style="animation-delay: 1000ms" />
       </svg>
     </svg>
@@ -168,7 +168,7 @@
 
     <svg width="288" x="0" y="25">
       <rect rx="5" ry="5" x="0" y="0" width="288" height="8" fill="#fb4c1b37"></rect>
-      <svg width="28.39506172839506%">
+      <svg width="28.11973018549747%">
         <rect height="8" fill="#fb4a1b" rx="5" ry="5" x="0" y="0" class="progress" style="animation-delay: 1300ms" />
       </svg>
     </svg>

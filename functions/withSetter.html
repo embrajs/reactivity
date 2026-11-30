@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta http-equiv="x-ua-compatible" content="IE=edge">
-    <title>attachSetter | @embra/reactivity - v1.0.0-rc.3</title>
+    <title>withSetter | @embra/reactivity - v1.0.0-rc.3</title>
     <meta name="description" content="Documentation for @embra/reactivity">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="../assets/style.css">
@@ -58,51 +58,45 @@
       <div class="col-content">
         <div class="tsd-page-title">
           <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
-            <li><a href="" aria-current="page">attachSetter</a></li>
+            <li><a href="" aria-current="page">withSetter</a></li>
           </ul>
-          <h1>Function attachSetter</h1>
+          <h1>Function withSetter</h1>
         </div>
         <section class="tsd-panel">
           <ul class="tsd-signatures">
             <li class="">
-              <div class="tsd-signature tsd-anchor-link" id="attachsetter">
-                <span class="tsd-kind-call-signature">attachSetter</span><span class="tsd-signature-symbol">&lt;</span
-                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsettert">T</a
+              <div class="tsd-signature tsd-anchor-link" id="withsetter">
+                <span class="tsd-kind-call-signature">withSetter</span><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#withsettert">T</a
                 ><span class="tsd-signature-symbol">,</span>
-                <a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsetters">S</a>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#withsetters">S</a>
                 <span class="tsd-signature-symbol">=</span>
-                <a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsettert">T</a><span
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#withsettert">T</a><span
                   class="tsd-signature-symbol"
                   >&gt;</span
-                ><span class="tsd-signature-symbol">(</span><br>    <span class="tsd-kind-parameter">source</span
+                ><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">source</span
                 ><span class="tsd-signature-symbol">:</span>
-                <a href="../types/Owned.html" class="tsd-signature-type tsd-kind-type-alias">Owned</a><span
+                <a href="../interfaces/Readable.html" class="tsd-signature-type tsd-kind-interface">Readable</a><span
                   class="tsd-signature-symbol"
                   >&lt;</span
-                ><a href="../interfaces/Readable.html" class="tsd-signature-type tsd-kind-interface">Readable</a
-                ><span class="tsd-signature-symbol">&lt;</span
-                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsettert">T</a
-                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span
-                ><span class="tsd-signature-symbol">,</span><br>    <span class="tsd-kind-parameter">setter</span
-                ><span class="tsd-signature-symbol">:</span>
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#withsettert">T</a
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span>
+                <span class="tsd-kind-parameter">setter</span><span class="tsd-signature-symbol">:</span>
                 <a href="../types/Setter.html" class="tsd-signature-type tsd-kind-type-alias">Setter</a><span
                   class="tsd-signature-symbol"
                   >&lt;</span
-                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsetters">S</a
-                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br>
-                <span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
-                <a href="../types/Owned.html" class="tsd-signature-type tsd-kind-type-alias">Owned</a><span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#withsetters">S</a
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span
+                ><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/Writable.html" class="tsd-signature-type tsd-kind-interface">Writable</a><span
                   class="tsd-signature-symbol"
                   >&lt;</span
-                ><a href="../interfaces/Writable.html" class="tsd-signature-type tsd-kind-interface">Writable</a
-                ><span class="tsd-signature-symbol">&lt;</span
-                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsettert">T</a
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#withsettert">T</a
                 ><span class="tsd-signature-symbol">,</span>
-                <a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsetters">S</a><span
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#withsetters">S</a><span
                   class="tsd-signature-symbol"
                   >&gt;</span
-                ><span class="tsd-signature-symbol">&gt;</span
-                ><a href="#attachsetter" aria-label="Permalink" class="tsd-anchor-icon"
+                ><a href="#withsetter" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
                   </svg></a
@@ -111,40 +105,31 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Attaches or replaces the
-                    <a href="../interfaces/Writable.html#set" class="tsd-kind-property">set</a> method on an
-                    <a href="../types/Owned.html" class="tsd-kind-type-alias">Owned</a>
-                    <code>source</code> in place, returning the same node typed as
-                    <code>Owned&lt;Writable&lt;T, S&gt;&gt;</code>.
+                    Returns a lightweight
+                    <a href="../interfaces/Writable.html" class="tsd-kind-interface">Writable</a> view over
+                    <code>source</code> with a custom
+                    <a href="../interfaces/Writable.html#set" class="tsd-kind-property">set</a> method, without mutating
+                    <code>source</code> or adding a node to the reactive dependency graph.
                   </p>
                   <p>
-                    Requires <code>Owned&lt;Readable&lt;T&gt;&gt;</code> (such as a node created by
-                    <a href="writable.html" class="tsd-kind-function">writable</a>,
+                    Accepts any <a href="../interfaces/Readable.html" class="tsd-kind-interface">Readable</a> (including
+                    an existing <a href="../interfaces/Writable.html" class="tsd-kind-interface">Writable</a>,
                     <a href="computed.html" class="tsd-kind-function">computed</a>, or
-                    <a href="derived.html" class="tsd-kind-function">derived</a>) so borrowed
-                    <code>Readable&lt;T&gt;</code> views cannot mutate an upstream owner's setter. To add a custom
-                    setter to a borrowed <code>Readable&lt;T&gt;</code>, wrap it with
-                    <code>derived(source, (v) =&gt; v)</code> first.
-                  </p>
-                  <p>
-                    The setter may accept a different input type <code>S</code> from the read type <code>T</code>. When
-                    replacing the setter of an existing
-                    <a href="../interfaces/Writable.html" class="tsd-kind-interface">Writable</a>, capture
-                    <code>const prevSet = source.set</code>
-                    beforehand rather than calling <code>source.set</code> inside <code>setter</code> (which would
-                    recurse).
+                    <a href="derived.html" class="tsd-kind-function">derived</a>), whether
+                    <a href="../types/Owned.html" class="tsd-kind-type-alias">Owned</a> or borrowed. The setter may
+                    accept a different input type <code>S</code> from the read type <code>T</code>.
                   </p>
                 </div>
                 <section class="tsd-panel">
                   <h4>Type Parameters</h4>
                   <ul class="tsd-type-parameter-list">
                     <li>
-                      <span id="attachsettert"><span class="tsd-kind-type-parameter">T</span></span>
+                      <span id="withsettert"><span class="tsd-kind-type-parameter">T</span></span>
                     </li>
                     <li>
-                      <span id="attachsetters"
+                      <span id="withsetters"
                         ><span class="tsd-kind-type-parameter">S</span> =
-                        <a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsettert">T</a></span
+                        <a class="tsd-signature-type tsd-kind-type-parameter" href="#withsettert">T</a></span
                       >
                     </li>
                   </ul>
@@ -155,13 +140,10 @@
                     <li>
                       <span
                         ><span class="tsd-kind-parameter">source</span>:
-                        <a href="../types/Owned.html" class="tsd-signature-type tsd-kind-type-alias">Owned</a><span
-                          class="tsd-signature-symbol"
-                          >&lt;</span
-                        ><a href="../interfaces/Readable.html" class="tsd-signature-type tsd-kind-interface">Readable</a
+                        <a href="../interfaces/Readable.html" class="tsd-signature-type tsd-kind-interface"
+                          >Readable</a
                         ><span class="tsd-signature-symbol">&lt;</span
-                        ><a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsettert">T</a
-                        ><span class="tsd-signature-symbol">&gt;</span
+                        ><a class="tsd-signature-type tsd-kind-type-parameter" href="#withsettert">T</a
                         ><span class="tsd-signature-symbol">&gt;</span></span
                       >
                     </li>
@@ -171,23 +153,23 @@
                         <a href="../types/Setter.html" class="tsd-signature-type tsd-kind-type-alias">Setter</a><span
                           class="tsd-signature-symbol"
                           >&lt;</span
-                        ><a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsetters">S</a
+                        ><a class="tsd-signature-type tsd-kind-type-parameter" href="#withsetters">S</a
                         ><span class="tsd-signature-symbol">&gt;</span></span
                       >
                     </li>
                   </ul>
                 </div>
                 <h4 class="tsd-returns-title">
-                  Returns <a href="../types/Owned.html" class="tsd-signature-type tsd-kind-type-alias">Owned</a
-                  ><span class="tsd-signature-symbol">&lt;</span
-                  ><a href="../interfaces/Writable.html" class="tsd-signature-type tsd-kind-interface">Writable</a
-                  ><span class="tsd-signature-symbol">&lt;</span
-                  ><a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsettert">T</a
+                  Returns
+                  <a href="../interfaces/Writable.html" class="tsd-signature-type tsd-kind-interface">Writable</a><span
+                    class="tsd-signature-symbol"
+                    >&lt;</span
+                  ><a class="tsd-signature-type tsd-kind-type-parameter" href="#withsettert">T</a
                   ><span class="tsd-signature-symbol">,</span>
-                  <a class="tsd-signature-type tsd-kind-type-parameter" href="#attachsetters">S</a><span
+                  <a class="tsd-signature-type tsd-kind-type-parameter" href="#withsetters">S</a><span
                     class="tsd-signature-symbol"
                     >&gt;</span
-                  ><span class="tsd-signature-symbol">&gt;</span>
+                  >
                 </h4>
                 <div class="tsd-comment tsd-typography">
                   <div class="tsd-tag-example">
@@ -199,7 +181,7 @@
                       >
                     </h4>
                     <pre
-                    ><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">celsius$</span><span class="hl-1"> = </span><span class="hl-0">writable</span><span class="hl-1">(</span><span class="hl-9">0</span><span class="hl-1">);</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">fahrenheit$</span><span class="hl-1"> = </span><span class="hl-0">attachSetter</span><span class="hl-1">(</span><br/><span class="hl-1">  </span><span class="hl-0">derived</span><span class="hl-1">(</span><span class="hl-4">celsius$</span><span class="hl-1">, (</span><span class="hl-4">c</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> (</span><span class="hl-4">c</span><span class="hl-1"> * </span><span class="hl-9">9</span><span class="hl-1">) / </span><span class="hl-9">5</span><span class="hl-1"> + </span><span class="hl-9">32</span><span class="hl-1">),</span><br/><span class="hl-1">  (</span><span class="hl-4">f</span><span class="hl-1">: </span><span class="hl-10">number</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">celsius$</span><span class="hl-1">.</span><span class="hl-0">set</span><span class="hl-1">(((</span><span class="hl-4">f</span><span class="hl-1"> - </span><span class="hl-9">32</span><span class="hl-1">) * </span><span class="hl-9">5</span><span class="hl-1">) / </span><span class="hl-9">9</span><span class="hl-1">),</span><br/><span class="hl-1">);</span>
+                    ><code class="ts"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">celsius$</span><span class="hl-1"> = </span><span class="hl-0">writable</span><span class="hl-1">(</span><span class="hl-9">0</span><span class="hl-1">);</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">fahrenheit$</span><span class="hl-1"> = </span><span class="hl-0">withSetter</span><span class="hl-1">(</span><br/><span class="hl-1">  </span><span class="hl-0">derived</span><span class="hl-1">(</span><span class="hl-4">celsius$</span><span class="hl-1">, (</span><span class="hl-4">c</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> (</span><span class="hl-4">c</span><span class="hl-1"> * </span><span class="hl-9">9</span><span class="hl-1">) / </span><span class="hl-9">5</span><span class="hl-1"> + </span><span class="hl-9">32</span><span class="hl-1">),</span><br/><span class="hl-1">  (</span><span class="hl-4">f</span><span class="hl-1">: </span><span class="hl-10">number</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">celsius$</span><span class="hl-1">.</span><span class="hl-0">set</span><span class="hl-1">(((</span><span class="hl-4">f</span><span class="hl-1"> - </span><span class="hl-9">32</span><span class="hl-1">) * </span><span class="hl-9">5</span><span class="hl-1">) / </span><span class="hl-9">9</span><span class="hl-1">),</span><br/><span class="hl-1">);</span><br/><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">volume$</span><span class="hl-1"> = </span><span class="hl-0">writable</span><span class="hl-1">(</span><span class="hl-9">50</span><span class="hl-1">);</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">safeVolume$</span><span class="hl-1"> = </span><span class="hl-0">withSetter</span><span class="hl-1">(</span><span class="hl-4">volume$</span><span class="hl-1">, (</span><span class="hl-4">v</span><span class="hl-1">: </span><span class="hl-10">number</span><span class="hl-1"> | </span><span class="hl-10">string</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-4">volume$</span><span class="hl-1">.</span><span class="hl-0">set</span><span class="hl-1">(</span><span class="hl-4">Math</span><span class="hl-1">.</span><span class="hl-0">min</span><span class="hl-1">(</span><span class="hl-9">100</span><span class="hl-1">, </span><span class="hl-4">Math</span><span class="hl-1">.</span><span class="hl-0">max</span><span class="hl-1">(</span><span class="hl-9">0</span><span class="hl-1">, </span><span class="hl-0">Number</span><span class="hl-1">(</span><span class="hl-4">v</span><span class="hl-1">))));</span><br/><span class="hl-1">});</span>
 </code><button type="button">Copy</button></pre>
                   </div>
                 </div>
@@ -208,8 +190,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/reactivity/blob/57796b119117764e4cacd983933462b3487c807b/src/reactivity.ts#L101"
-                        >src/reactivity.ts:101</a
+                        href="https://github.com/embrajs/reactivity/blob/b6f0be333684e095b494c1404cd50d5d03933d78/src/reactivity.ts#L114"
+                        >src/reactivity.ts:114</a
                       >
                     </li>
                   </ul>
