@@ -3,7 +3,7 @@ import type { ReadonlyReactiveMap } from "../collections/reactiveMap";
 import type { ReadonlyReactiveSet } from "../collections/reactiveSet";
 import { CollectionFlags } from "../collections/utils";
 import { NodeFlags } from "../constants";
-import type { ComputedNode, Observer, Source, ValueNode, WatchNode } from "../node";
+import type { ComputedNode, Lens, Observer, Source, ValueNode, WatchNode } from "../node";
 import { isReadable } from "../reactivity";
 import { NOOP_, runtime } from "../runtime";
 import type { Readable } from "../types";
@@ -13,7 +13,7 @@ import type { Readable } from "../types";
  *
  * @category Debug
  */
-export type NodeKind = "writable" | "computed" | "derived" | "watch" | "list" | "map" | "set";
+export type NodeKind = "writable" | "computed" | "derived" | "lens" | "watch" | "list" | "map" | "set";
 
 /**
  * Read-only snapshot of a reactive node or collection without triggering evaluation or tracking.
@@ -91,8 +91,16 @@ export function isWatchNode(target: unknown): target is WatchNode {
 }
 
 /** @internal */
+export function unwrapSource(target: unknown): unknown {
+  return isReadable(target) ? ((target as Lens).lens_ ?? target) : target;
+}
+
+/** @internal */
 export function getNodeKind(target: unknown): NodeKind | null {
   if (isReadable(target)) {
+    if ((target as Lens).lens_ !== undefined) {
+      return "lens";
+    }
     const node = target as Source;
     if (!(node.flags_ & NodeFlags.KindComputedNode)) {
       return "writable";
@@ -117,7 +125,7 @@ export function getNodeKind(target: unknown): NodeKind | null {
 /** @internal */
 export function getNodeName(target: unknown): string {
   if (isReadable(target)) {
-    const source = target as Source;
+    const source = ((target as Lens).lens_ ?? target) as Source;
     if (source.name) {
       return source.name;
     }
@@ -271,9 +279,9 @@ export function inspect(...args: unknown[]): NodeSnapshot | null {
     };
   }
 
-  const source = node as Source;
+  const source = ((node as Lens).lens_ ?? node) as Source;
   const flags = source.flags_;
-  const isComputed = kind === "computed" || kind === "derived";
+  const isComputed = !!(flags & NodeFlags.KindComputedNode);
   return {
     kind,
     name: getNodeName(source),

@@ -1,24 +1,24 @@
 ---
 
 name: embra-reactivity
-description: Use when writing, refactoring, or debugging code that imports @embra/reactivity (core, /react, /debug). Covers writable, computed, derived, watch, attachSetter, until, reactiveMap/Set/List, useValue, Reactive, inspect, record.
+description: Use when writing, refactoring, or debugging code that imports @embra/reactivity (core, /react, /debug). Covers writable, computed, derived, watch, withSetter, until, reactiveMap/Set/List, useValue, Reactive, inspect, record.
 ---
 
 # @embra/reactivity
 
 For exact TypeScript signatures and JSDoc, read `node_modules/@embra/reactivity/dist/{index,react,debug}.d.mts`.
 
-**Not provided** (do not invent or assume): no `Proxy`, no `scope`/`effectScope` (use `@embra/disposable`), no `computed({ get, set })` overload (use `attachSetter()` to attach a custom setter to a `Readable`), no general `shallowEqual` (only `arrayShallowEqual`).
+**Not provided** (do not invent or assume): no `Proxy`, no `scope`/`effectScope` (use `@embra/disposable`), no `computed({ get, set })` overload (use `withSetter()` to wrap any `Readable` with a custom setter), no general `shallowEqual` (only `arrayShallowEqual`).
 
 ## 1. State, Ownership & Equality
 
 - Use `writable()` for mutable state and type public boundaries as `Readable<T>` / `Writable<T, S>` to hide writes and `Owned<T>.dispose()` at the type level.
-- Use `attachSetter(source, setter)` to attach or replace `set` in place on an `Owned<Readable<T>>` (`writable()`, `computed()`, or `derived()`), returning `Owned<Writable<T, S>>`. Borrowed `Readable<T>` views cannot be mutated in place — wrap with `derived(borrowed$, (v) => v)` first. When replacing the setter on an existing `Writable`, capture `const prevSet = source.set` beforehand so `setter` does not recurse into `source.set`.
-- For grouped lifecycle cleanup, `Owned<T>` (`dispose()` / `[Symbol.dispose]()`) and cleanup functions from `watch()` / `subscribe()` compose directly into `@embra/disposable` (`scope.use(...)`), and `scope.dispose` can be returned directly from `watch()`.
+- Use `withSetter(source, setter)` to return a lightweight, non-`Owned` `Writable<T, S>` view over any `Readable<T>` (`writable()`, `computed()`, `derived()`, or borrowed) without mutating `source` or adding a node to the dependency graph.
+- For grouped lifecycle cleanup, `Owned<T>` (`dispose()`) and cleanup functions from `watch()` / `subscribe()` compose directly into `@embra/disposable` (`scope.use(...)`), and `scope.dispose` can be returned directly from `watch()`.
 - Never mutate plain objects or arrays in place — replace the value or use a reactive collection.
 
 ```ts
-import { arrayShallowEqual, attachSetter, derived, writable, type Readable } from "@embra/reactivity";
+import { arrayShallowEqual, derived, withSetter, writable, type Readable } from "@embra/reactivity";
 
 // Default: writable() internally, expose Readable<T> at the boundary (hides set & dispose)
 function createCounter(initial = 0): { count$: Readable<number>; inc: () => void; dispose: () => void } {
@@ -28,16 +28,15 @@ function createCounter(initial = 0): { count$: Readable<number>; inc: () => void
 
 // Two-way derived view with a custom setter
 const celsius$ = writable(0);
-const fahrenheit$ = attachSetter(
+const fahrenheit$ = withSetter(
   derived(celsius$, (c) => (c * 9) / 5 + 32),
   (f: number) => celsius$.set(((f - 32) * 5) / 9),
 );
 
-// Wrapping an existing Writable's setter (with a wider write type): save prevSet first to avoid recursion
+// Wrapping an existing Writable with a wider write type (does not mutate `volume$.set`)
 const volume$ = writable(50);
-const setRawVolume = volume$.set;
-const safeVolume$ = attachSetter(volume$, (v: number | string) => {
-  setRawVolume(Math.min(100, Math.max(0, Number(v))));
+const safeVolume$ = withSetter(volume$, (v: number | string) => {
+  volume$.set(Math.min(100, Math.max(0, Number(v))));
 });
 
 // Equality defaults to Object.is; pass arrayShallowEqual or false (always notify)

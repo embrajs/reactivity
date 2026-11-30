@@ -27,7 +27,7 @@ export type NormalizedEquality<T> = Equality<T> | false | null;
 export type EqualityConfig<T> = Equality<T> | false | null | undefined;
 
 /**
- * Setter function exposed on {@link Writable} or passed to {@link attachSetter}.
+ * Setter function exposed on {@link Writable} or passed to {@link withSetter}.
  *
  * @category Primitives
  */
@@ -221,7 +221,7 @@ export interface Writable<T = any, S = T> extends Readable<T> {
    * according to the configured equality check (`Object.is` by default).
    *
    * Safe to pass around without a receiver. Must not be called after
-   * {@link Owned.dispose | dispose()} or during {@link computed} / {@link derived}
+   * {@link Owned | dispose()} or during {@link computed} / {@link derived}
    * evaluation.
    *
    * @example

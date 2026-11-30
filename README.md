@@ -28,11 +28,11 @@ Fine-grained reactivity with explicit ownership, built for AI agents.
 npm add @embra/reactivity
 ```
 
-| Entry Point               | Purpose                                                                                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@embra/reactivity`       | Core primitives (`writable`, `attachSetter`, `computed`, `derived`, `watch`, `until`, `batch`, `flush`, `untrack`) and reactive collections |
-| `@embra/reactivity/react` | React hooks (`useValue`, `useComputed`, `useDerived`, `useWatch`, etc.) and `<Reactive>`                                                    |
-| `@embra/reactivity/debug` | Graph inspection, tracing, spying, recording, and Chrome DevTools custom formatter                                                          |
+| Entry Point               | Purpose                                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `@embra/reactivity`       | Core primitives (`writable`, `withSetter`, `computed`, `derived`, `watch`, `until`, `batch`, `flush`, `untrack`) and reactive collections |
+| `@embra/reactivity/react` | React hooks (`useValue`, `useComputed`, `useDerived`, `useWatch`, etc.) and `<Reactive>`                                                  |
+| `@embra/reactivity/debug` | Graph inspection, tracing, spying, recording, and Chrome DevTools custom formatter                                                        |
 
 ### For AI Agents
 
@@ -72,12 +72,12 @@ stop();
 
 ## Core Concepts
 
-### State & Encapsulation (`writable` / `attachSetter`)
+### State & Encapsulation (`writable` / `withSetter`)
 
-Use `writable()` for mutable state and expose `Readable<T>` at module boundaries to hide writes and `dispose()` at the type level. Use `attachSetter()` to attach a custom write path to an `Owned` `derived` / `computed` node or wrap an `Owned` `Writable`'s setter (optionally with a different input type `Writable<T, S>`):
+Use `writable()` for mutable state and expose `Readable<T>` at module boundaries to hide writes and `dispose()` at the type level. Use `withSetter()` to create a lightweight `Writable<T, S>` view over any `Readable<T>` (without mutating the original source or adding a node to the dependency graph):
 
 ```ts
-import { arrayShallowEqual, attachSetter, derived, type Readable, writable } from "@embra/reactivity";
+import { arrayShallowEqual, derived, type Readable, withSetter, writable } from "@embra/reactivity";
 
 const count$ = writable(0);
 count$.value = 1;
@@ -95,10 +95,16 @@ function createCounter(initial = 0): { value$: Readable<number>; increment: () =
 
 // Two-way derived view with a custom setter
 const celsius$ = writable(0);
-const fahrenheit$ = attachSetter(
+const fahrenheit$ = withSetter(
   derived(celsius$, (c) => (c * 9) / 5 + 32),
   (f: number) => celsius$.set(((f - 32) * 5) / 9),
 );
+
+// Wrapping an existing Writable with a wider input type (does not mutate `volume$.set`)
+const volume$ = writable(50);
+const safeVolume$ = withSetter(volume$, (v: number | string) => {
+  volume$.set(Math.min(100, Math.max(0, Number(v))));
+});
 
 // Custom equality: defaults to Object.is; pass `false` to always propagate
 const items$ = writable([1, 2, 3], { equal: arrayShallowEqual });

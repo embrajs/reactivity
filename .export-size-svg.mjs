@@ -36,8 +36,8 @@ export default defineConfig({
           externals: ["../node", "../constants", "../reactivity", "../runtime"],
         },
         {
-          title: "{ derived, batch, isReadable, isWritable, attachSetter, ... }",
-          code: "export { derived, batch, isReadable, isWritable, untrack, attachSetter, flush } from './src'",
+          title: "{ derived, batch, isReadable, isWritable, withSetter, ... } (utils)",
+          code: "export { derived, batch, isReadable, isWritable, untrack, withSetter, flush } from './src'",
           externals: ["./node", "./constants", "./runtime"],
         },
         {

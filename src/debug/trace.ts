@@ -14,6 +14,7 @@ import {
   isReactiveCollection,
   type NodeKind,
   type ReactiveCollectionInternal,
+  unwrapSource,
 } from "./inspect";
 import { getSpyCause, type SpyCause, type SpyEvent, spy, warnDevOnly } from "./spy";
 
@@ -341,7 +342,8 @@ export function trace<T extends ReactiveCollectionAny>(target: T, config?: Trace
 export function trace<T extends (...args: any[]) => any>(fn: T, config?: TraceConfig): T;
 export function trace(target: unknown, config?: TraceConfig): unknown {
   if (isReadable(target) || isReactiveCollection(target)) {
-    return traceNode(target as object, config);
+    traceNode(unwrapSource(target) as object, config);
+    return target;
   }
   if (typeof target === "function") {
     return traceFn(target as (...args: any[]) => any, config);
@@ -362,7 +364,8 @@ export function untrace(target: unknown): void {
     }
     return;
   }
-  if (typeof target === "object" && target !== null && nodeEntries.delete(target)) {
+  const resolved = unwrapSource(target);
+  if (typeof resolved === "object" && resolved !== null && nodeEntries.delete(resolved)) {
     activeNodeCount--;
     if (activeNodeCount === 0 && nodeSpyCleanup !== null) {
       nodeSpyCleanup();

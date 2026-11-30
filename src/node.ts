@@ -254,7 +254,7 @@ function ComputedNode<T>(this: ComputedNode<T>, compute: (...values: any[]) => T
   },
 
   update(updater: (value: any) => any): void {
-    this.set(updater(this.peek()));
+    this.set(updater(this.value_));
   },
 
   toJSON(key?: string): unknown {
@@ -328,6 +328,64 @@ function ComputedNode<T>(this: ComputedNode<T>, compute: (...values: any[]) => T
     }
   },
 } satisfies ThisType<ValueNode | ComputedNode>;
+
+declare class Lens<T = any, S = T> implements Writable<T, S> {
+  [CONTRACT_SYMBOL]: CONTRACT_VERSION;
+  lens_: Source<T>;
+  value: T;
+  get: () => T;
+  peek(): T;
+  set: Setter<S>;
+  update(updater: (value: T) => S): void;
+  subscribe(callback: Subscriber<T>, options?: SubscribeOptions): Cleanup;
+  toJSON(key?: string): unknown;
+  toString(): string;
+  valueOf(): T;
+  constructor(source: Source<T>, set: Setter<S>);
+}
+
+function Lens<T, S>(this: Lens<T, S>, source: Source<T>, set: Setter<S>) {
+  this.lens_ = source;
+  this.get = source.get;
+  this.set = set;
+}
+
+(Lens as any).prototype = {
+  [CONTRACT_SYMBOL]: CONTRACT_VERSION,
+
+  get value(): any {
+    return this.get();
+  },
+
+  set value(value: any) {
+    this.set(value);
+  },
+
+  peek(): any {
+    return this.lens_.peek();
+  },
+
+  update(updater: (value: any) => any): void {
+    this.set(updater(this.peek()));
+  },
+
+  toJSON(key?: string): unknown {
+    const value = this.get() as { toJSON?: (key?: string) => unknown } | null | undefined;
+    return value?.toJSON ? value.toJSON(key) : value;
+  },
+
+  toString(): string {
+    return String(this.get());
+  },
+
+  valueOf(): any {
+    return this.get();
+  },
+
+  subscribe(callback: Subscriber, options?: SubscribeOptions): Cleanup {
+    return this.lens_.subscribe(callback, options);
+  },
+} satisfies ThisType<Lens>;
 
 declare class WatchNode implements IDepList, EffectContext {
   flags_: NodeFlags;
@@ -864,4 +922,4 @@ export function untrack<T>(fn: () => T): T {
   }
 }
 
-export { ComputedNode, ValueNode, WatchNode };
+export { ComputedNode, Lens, ValueNode, WatchNode };

@@ -4,6 +4,7 @@ const KIND_LABELS: Record<NodeKind, string> = {
   writable: "Writable",
   computed: "Computed",
   derived: "Derived",
+  lens: "Lens",
   watch: "Watch",
   list: "ReactiveList",
   map: "ReactiveMap",

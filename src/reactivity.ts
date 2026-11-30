@@ -1,5 +1,16 @@
 import { CONTRACT_SYMBOL, CONTRACT_VERSION, NodeFlags } from "./constants";
-import { batch, ComputedNode, flush, readSource, runEffect, type Source, untrack, ValueNode, WatchNode } from "./node";
+import {
+  batch,
+  ComputedNode,
+  flush,
+  Lens,
+  readSource,
+  runEffect,
+  type Source,
+  untrack,
+  ValueNode,
+  WatchNode,
+} from "./node";
 import { NOOP_, runtime } from "./runtime";
 
 import type {
@@ -76,31 +87,32 @@ export function isWritable(value: unknown): value is Writable {
 }
 
 /**
- * Attaches or replaces the {@link Writable.set | set} method on an {@link Owned}
- * `source` in place, returning the same node typed as `Owned<Writable<T, S>>`.
+ * Returns a lightweight {@link Writable} view over `source` with a custom
+ * {@link Writable.set | set} method, without mutating `source` or adding a node
+ * to the reactive dependency graph.
  *
- * Requires `Owned<Readable<T>>` (such as a node created by {@link writable}, {@link computed},
- * or {@link derived}) so borrowed `Readable<T>` views cannot mutate an upstream owner's setter.
- * To add a custom setter to a borrowed `Readable<T>`, wrap it with `derived(source, (v) => v)` first.
- *
- * The setter may accept a different input type `S` from the read type `T`.
- * When replacing the setter of an existing {@link Writable}, capture `const prevSet = source.set`
- * beforehand rather than calling `source.set` inside `setter` (which would recurse).
+ * Accepts any {@link Readable} (including an existing {@link Writable}, {@link computed},
+ * or {@link derived}), whether {@link Owned} or borrowed. The setter may accept a different
+ * input type `S` from the read type `T`.
  *
  * @example
  * ```ts
  * const celsius$ = writable(0);
- * const fahrenheit$ = attachSetter(
+ * const fahrenheit$ = withSetter(
  *   derived(celsius$, (c) => (c * 9) / 5 + 32),
  *   (f: number) => celsius$.set(((f - 32) * 5) / 9),
  * );
+ *
+ * const volume$ = writable(50);
+ * const safeVolume$ = withSetter(volume$, (v: number | string) => {
+ *   volume$.set(Math.min(100, Math.max(0, Number(v))));
+ * });
  * ```
  *
  * @category Primitives
  */
-export function attachSetter<T, S = T>(source: Owned<Readable<T>>, setter: Setter<S>): Owned<Writable<T, S>> {
-  (source as Owned<Writable<T, S>>).set = setter;
-  return source as Owned<Writable<T, S>>;
+export function withSetter<T, S = T>(source: Readable<T>, setter: Setter<S>): Writable<T, S> {
+  return new Lens(((source as Lens<T>).lens_ ?? source) as Source<T>, setter);
 }
 
 /**
@@ -115,7 +127,7 @@ export function writable<T = any>(value: T, config?: WritableOptions<T>): Owned<
 /**
  * Computes lazily and caches within the current synchronous turn while tracking its
  * {@link Readable} inputs. Unobserved nodes automatically disconnect in a microtask,
- * allowing unused nodes to be garbage-collected without calling {@link Owned.dispose | dispose()}.
+ * allowing unused nodes to be garbage-collected without calling {@link Owned | dispose()}.
  * Computations and equality callbacks are read-only. A detached node recomputes on
  * its next read. Failed computations are not repaired automatically; dispose and
  * recreate the affected graph.
@@ -124,6 +136,10 @@ export function writable<T = any>(value: T, config?: WritableOptions<T>): Owned<
  */
 export function computed<T>(compute: () => T, options?: ReadableOptions<T>): Owned<Readable<T>> {
   return new ComputedNode(compute, options);
+}
+
+function unwrapDep(dep: Readable | null | undefined): Source | null | undefined {
+  return dep != null ? ((dep as Lens).lens_ ?? (dep as Source)) : dep;
 }
 
 function readDep(dep: Source | null | undefined): any {
@@ -174,14 +190,15 @@ export function derived<R>(
   let fn: () => R;
   const isArray = Array.isArray(sources);
   if (!isArray || sources.length === 1) {
-    const s0 = (isArray ? sources[0] : sources) as Source | null | undefined;
+    const s0 = unwrapDep(isArray ? sources[0] : sources);
     fn = () => {
       const v0 = readDep(s0);
       runtime.currentObserver_ = null;
       return compute(v0);
     };
   } else if (sources.length === 2) {
-    const [s0, s1] = sources as [Source | null | undefined, Source | null | undefined];
+    const s0 = unwrapDep(sources[0]);
+    const s1 = unwrapDep(sources[1]);
     fn = () => {
       const v0 = readDep(s0);
       const v1 = readDep(s1);
@@ -189,7 +206,7 @@ export function derived<R>(
       return compute(v0, v1);
     };
   } else {
-    const deps = [...sources] as (Source | null | undefined)[];
+    const deps = sources.map(unwrapDep);
     fn = () => {
       const values = [];
       for (let i = 0; i < deps.length; i++) {
