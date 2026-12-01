@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.0.0-rc.4](https://github.com/embrajs/reactivity/compare/v1.0.0-rc.3...v1.0.0-rc.4) (2026-12-01)
+
+### Features
+
+* **collections:** track reactive map and set keys individually ([7601635](https://github.com/embrajs/reactivity/commit/760163520d4b1067cd2855ccd67c8c833252e2d5))
+* **computed:** defer unobserved disconnect to microtask ([60af8f0](https://github.com/embrajs/reactivity/commit/60af8f0b11ced3f32b78a240bf055fce9838d4de))
+* **core:** replace readable with attachSetter ([6771b16](https://github.com/embrajs/reactivity/commit/6771b16f9c5bc7961c999e54e82f96db73aff6a8))
+
+### Bug Fixes
+
+* **core:** require owned nodes for attachSetter ([57796b1](https://github.com/embrajs/reactivity/commit/57796b119117764e4cacd983933462b3487c807b))
+* **core:** use SameValueZero by default ([b6f0be3](https://github.com/embrajs/reactivity/commit/b6f0be333684e095b494c1404cd50d5d03933d78))
+* **debug:** share spy handlers across module copies ([27a1101](https://github.com/embrajs/reactivity/commit/27a1101e1247ef4c86c40ca6d93ac9d295f69985))
+
 ## [1.0.0-rc.3](https://github.com/embrajs/reactivity/compare/v1.0.0-rc.2...v1.0.0-rc.3) (2026-11-25)
 
 ### Features
