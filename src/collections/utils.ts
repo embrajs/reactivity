@@ -111,10 +111,17 @@ export function cancelDisposals<T>(channel: BatchChannel<T> | null, values: Iter
   }
 }
 
+function disposeCollectionNode(collection: ReactiveCollection, node: ValueNode): void {
+  if (__DEV__ && collection.__dev_disposed_at) {
+    node.__dev_disposed_at = collection.__dev_disposed_at;
+  }
+  node.dispose();
+}
+
 export function createCollectionSource<T extends ReactiveCollection>(collection: T): Owned<Writable<T>> {
   const source = writable(collection, { equal: false });
   if (collection.flags_ & CollectionFlags.Disposed) {
-    source.dispose();
+    disposeCollectionNode(collection, source as ValueNode<T>);
   }
   return source;
 }
@@ -234,29 +241,29 @@ export function disposeCollection<V>(collection: ReactiveCollection, values: Ite
       runtime.__dev_spy?.({ type: "dispose", node: collection });
     }
     if (collection.source_ !== null) {
-      collection.source_.dispose();
+      disposeCollectionNode(collection, collection.source_ as ValueNode);
     }
     const keys = collection.keys_;
     if (keys) {
       collection.keys_ = null;
       for (const node of keys.values()) {
-        node.dispose();
+        disposeCollectionNode(collection, node);
       }
     }
     const changed = collection.changed_;
     if (changed != null) {
       collection.changed_ = null;
-      changed.dispose();
+      disposeCollectionNode(collection, changed);
     }
     const cleanup = collection.cleanup_;
     if (cleanup !== null) {
       collection.cleanup_ = null;
       queueAllChannel(cleanup, values);
       if (cleanup.value_.length > 0) {
-        cleanup.subscribe(() => cleanup.dispose(), SYNC_SUB);
+        cleanup.subscribe(() => disposeCollectionNode(collection, cleanup), SYNC_SUB);
         cleanup.set(cleanup.value_);
       } else {
-        cleanup.dispose();
+        disposeCollectionNode(collection, cleanup);
       }
     }
   }

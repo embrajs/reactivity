@@ -292,7 +292,7 @@ export function inspect(...args: unknown[]): NodeSnapshot | null {
     running: !!(flags & NodeFlags.Running),
     connected: isComputed ? !!(flags & NodeFlags.Connected) : source.subHead_ !== null,
     disposed: !!(flags & NodeFlags.Disposed),
-    disposedAt: source.__dev_disposed_at ?? null,
+    disposedAt: isComputed ? null : ((source as ValueNode).__dev_disposed_at ?? null),
     deps: isComputed ? collectObserverDeps(source as ComputedNode) : [],
     subs: collectSourceSubs(source),
     syncSubscriberCount: countSubscribers(source, false),

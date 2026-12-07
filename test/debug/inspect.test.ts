@@ -137,6 +137,11 @@ describe("inspect", () => {
     expect(inspect(w$)?.disposed).toBe(true);
     expect(inspect(w$)?.disposedAt).toBeInstanceOf(Error);
 
+    const c$ = computed(() => 1);
+    c$.dispose();
+    expect(inspect(c$)?.disposed).toBe(true);
+    expect(inspect(c$)?.disposedAt).toBeNull();
+
     setDevMode(false);
     const wProd$ = writable(2);
     wProd$.dispose();

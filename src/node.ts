@@ -189,7 +189,6 @@ declare class ComputedNode<T = any> implements ISubList, IDepList, Readable<T> {
   value_: T | undefined;
   value: T;
   equal_: NormalizedEquality<T>;
-  __dev_disposed_at?: Error;
   get: () => T;
   peek(): T;
   set: (value: T) => void;
@@ -319,7 +318,9 @@ function ComputedNode<T>(this: ComputedNode<T>, compute: (...values: any[]) => T
       this.flags_ = isComputed | NodeFlags.Disposed;
 
       if (__DEV__) {
-        this.__dev_disposed_at = new Error();
+        if (!isComputed) {
+          (this as ValueNode).__dev_disposed_at ??= new Error();
+        }
         runtime.__dev_spy?.({ type: "dispose", node: this });
       }
 
