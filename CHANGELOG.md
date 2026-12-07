@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.0.0-rc.5](https://github.com/embrajs/reactivity/compare/v1.0.0-rc.4...v1.0.0-rc.5) (2026-12-07)
+
+### Bug Fixes
+
+* **disposal:** refine disposal diagnostics ([dd346e4](https://github.com/embrajs/reactivity/commit/dd346e4fd998790dab643cae037d33798ae2d954))
+
 ## [1.0.0-rc.4](https://github.com/embrajs/reactivity/compare/v1.0.0-rc.3...v1.0.0-rc.4) (2026-12-01)
 
 ### Features
