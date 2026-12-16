@@ -1,3 +1,9 @@
+/**
+ * Full usage guide and AI agent reference: `node_modules/@embra/reactivity/llms.txt`.
+ *
+ * @packageDocumentation
+ */
+
 export * from "./collections";
 export * from "./reactivity";
 export type {
