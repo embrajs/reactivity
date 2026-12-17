@@ -114,10 +114,15 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Creates a lazy <a href="computed.html" class="tsd-kind-function">computed</a> node with an
-                    explicitly declared
-                    <a href="../interfaces/Readable.html" class="tsd-kind-interface">Readable</a> dependency. Pass a
-                    reactive collection's <code>$</code> readable when depending on a collection.
+                    Creates a lazy derived
+                    <a href="../interfaces/Readable.html" class="tsd-kind-interface">Readable</a> from an explicitly
+                    declared dependency.
+                  </p>
+                  <p>
+                    Prefer <code>derived</code> over
+                    <a href="computed.html" class="tsd-kind-function">computed</a> whenever dependencies are fixed: it
+                    avoids dynamic tracking overhead on updates and isolates <code>compute</code> from accidental reads.
+                    Pass a reactive collection's <code>$</code> readable when depending on whole-collection updates.
                     <code>null</code> and <code>undefined</code> sources pass through as <code>null</code> /
                     <code>undefined</code> without subscribing. Caches within the current synchronous turn; unobserved
                     nodes disconnect in a microtask.
@@ -183,8 +188,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/reactivity/blob/6a03598d72ffcb19db42578fd2869680196da7ec/src/reactivity.ts#L157"
-                        >src/reactivity.ts:157</a
+                        href="https://github.com/embrajs/reactivity/blob/8c44ac261ee3ff5b5d43ca88d9ef64109ee1f8d6/src/reactivity.ts#L166"
+                        >src/reactivity.ts:166</a
                       >
                     </li>
                   </ul>
@@ -246,8 +251,9 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Creates a lazy <a href="computed.html" class="tsd-kind-function">computed</a> node with an
-                    explicitly declared <a href="../interfaces/Readable.html" class="tsd-kind-interface">Readable</a>,
+                    Creates a lazy derived
+                    <a href="../interfaces/Readable.html" class="tsd-kind-interface">Readable</a> from an explicitly
+                    declared <a href="../interfaces/Readable.html" class="tsd-kind-interface">Readable</a>,
                     <code>null</code>, or <code>undefined</code> dependency.
                     <code>null</code> and <code>undefined</code> sources pass through as <code>null</code> /
                     <code>undefined</code> without subscribing.
@@ -320,8 +326,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/reactivity/blob/6a03598d72ffcb19db42578fd2869680196da7ec/src/reactivity.ts#L168"
-                        >src/reactivity.ts:168</a
+                        href="https://github.com/embrajs/reactivity/blob/8c44ac261ee3ff5b5d43ca88d9ef64109ee1f8d6/src/reactivity.ts#L177"
+                        >src/reactivity.ts:177</a
                       >
                     </li>
                   </ul>
@@ -386,9 +392,11 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Creates a lazy <a href="computed.html" class="tsd-kind-function">computed</a> node with explicitly
-                    declared <a href="../interfaces/Readable.html" class="tsd-kind-interface">Readable</a> dependencies.
-                    Pass a reactive collection's <code>$</code> readable when depending on a collection.
+                    Creates a lazy derived
+                    <a href="../interfaces/Readable.html" class="tsd-kind-interface">Readable</a> from explicitly
+                    declared dependencies. Prefer <code>derived</code> over
+                    <a href="computed.html" class="tsd-kind-function">computed</a> when dependencies are fixed. Pass a
+                    reactive collection's <code>$</code> readable when depending on whole-collection updates.
                     <code>null</code> and <code>undefined</code> entries pass through as <code>null</code> /
                     <code>undefined</code> without subscribing.
                   </p>
@@ -465,8 +473,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/reactivity/blob/6a03598d72ffcb19db42578fd2869680196da7ec/src/reactivity.ts#L180"
-                        >src/reactivity.ts:180</a
+                        href="https://github.com/embrajs/reactivity/blob/8c44ac261ee3ff5b5d43ca88d9ef64109ee1f8d6/src/reactivity.ts#L190"
+                        >src/reactivity.ts:190</a
                       >
                     </li>
                   </ul>

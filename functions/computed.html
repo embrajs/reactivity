@@ -98,12 +98,22 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Computes lazily and caches within the current synchronous turn while tracking its
-                    <a href="../interfaces/Readable.html" class="tsd-kind-interface">Readable</a> inputs. Unobserved
-                    nodes automatically disconnect in a microtask, allowing unused nodes to be garbage-collected without
-                    calling <a href="../types/Owned.html" class="tsd-kind-type-alias">dispose()</a>. Computations and
-                    equality callbacks are read-only. A detached node recomputes on its next read. Failed computations
-                    are not repaired automatically; dispose and recreate the affected graph.
+                    Computes lazily and caches within the current synchronous turn while dynamically tracking any
+                    <a href="../interfaces/Readable.html" class="tsd-kind-interface">Readable</a> or reactive collection
+                    reads during evaluation.
+                  </p>
+                  <p>
+                    Prefer <a href="derived.html" class="tsd-kind-function">derived</a> when dependencies are fixed; use
+                    <code>computed</code> for conditional or dynamic dependencies (such as short-circuit branches,
+                    nested <a href="../interfaces/Readable.html" class="tsd-kind-interface">Readable</a>s, or per-key
+                    reactive collection queries).
+                  </p>
+                  <p>
+                    Unobserved nodes automatically disconnect in a microtask, allowing unused nodes to be
+                    garbage-collected without calling
+                    <a href="../types/Owned.html" class="tsd-kind-type-alias">dispose()</a>. Computations and equality
+                    callbacks are read-only. A detached node recomputes on its next read. Failed computations are not
+                    repaired automatically; dispose and recreate the affected graph.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -149,8 +159,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/reactivity/blob/6a03598d72ffcb19db42578fd2869680196da7ec/src/reactivity.ts#L137"
-                        >src/reactivity.ts:137</a
+                        href="https://github.com/embrajs/reactivity/blob/8c44ac261ee3ff5b5d43ca88d9ef64109ee1f8d6/src/reactivity.ts#L143"
+                        >src/reactivity.ts:143</a
                       >
                     </li>
                   </ul>

@@ -395,7 +395,17 @@
 <a name='L319'></a><a href='#L319'>319</a>
 <a name='L320'></a><a href='#L320'>320</a>
 <a name='L321'></a><a href='#L321'>321</a>
-<a name='L322'></a><a href='#L322'>322</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L322'></a><a href='#L322'>322</a>
+<a name='L323'></a><a href='#L323'>323</a>
+<a name='L324'></a><a href='#L324'>324</a>
+<a name='L325'></a><a href='#L325'>325</a>
+<a name='L326'></a><a href='#L326'>326</a>
+<a name='L327'></a><a href='#L327'>327</a>
+<a name='L328'></a><a href='#L328'>328</a>
+<a name='L329'></a><a href='#L329'>329</a>
+<a name='L330'></a><a href='#L330'>330</a>
+<a name='L331'></a><a href='#L331'>331</a>
+<a name='L332'></a><a href='#L332'>332</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -532,6 +542,12 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">6315x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -541,6 +557,10 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">64854x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -843,12 +863,18 @@ export function writable&lt;T = any&gt;(value: T, config?: WritableOptions&lt;T&
 }
 &nbsp;
 /**
- * Computes lazily and caches within the current synchronous turn while tracking its
- * {@link Readable} inputs. Unobserved nodes automatically disconnect in a microtask,
- * allowing unused nodes to be garbage-collected without calling {@link Owned | dispose()}.
- * Computations and equality callbacks are read-only. A detached node recomputes on
- * its next read. Failed computations are not repaired automatically; dispose and
- * recreate the affected graph.
+ * Computes lazily and caches within the current synchronous turn while dynamically
+ * tracking any {@link Readable} or reactive collection reads during evaluation.
+ *
+ * Prefer {@link derived} when dependencies are fixed; use `computed` for conditional
+ * or dynamic dependencies (such as short-circuit branches, nested {@link Readable}s,
+ * or per-key reactive collection queries).
+ *
+ * Unobserved nodes automatically disconnect in a microtask, allowing unused nodes to
+ * be garbage-collected without calling {@link Owned | dispose()}. Computations and
+ * equality callbacks are read-only. A detached node recomputes on its next read.
+ * Failed computations are not repaired automatically; dispose and recreate the
+ * affected graph.
  *
  * @category Primitives
  */
@@ -865,8 +891,11 @@ function readDep(dep: Source | null | undefined): any {
 }
 &nbsp;
 /**
- * Creates a lazy {@link computed} node with an explicitly declared {@link Readable} dependency.
- * Pass a reactive collection's `$` readable when depending on a collection.
+ * Creates a lazy derived {@link Readable} from an explicitly declared dependency.
+ *
+ * Prefer `derived` over {@link computed} whenever dependencies are fixed: it avoids
+ * dynamic tracking overhead on updates and isolates `compute` from accidental reads.
+ * Pass a reactive collection's `$` readable when depending on whole-collection updates.
  * `null` and `undefined` sources pass through as `null` / `undefined` without subscribing.
  * Caches within the current synchronous turn; unobserved nodes disconnect in a microtask.
  *
@@ -878,7 +907,7 @@ export function derived&lt;T, R&gt;(
   options?: ReadableOptions&lt;R&gt;,
 ): Owned&lt;Readable&lt;R&gt;&gt;;
 /**
- * Creates a lazy {@link computed} node with an explicitly declared {@link Readable}, `null`, or `undefined` dependency.
+ * Creates a lazy derived {@link Readable} from an explicitly declared {@link Readable}, `null`, or `undefined` dependency.
  * `null` and `undefined` sources pass through as `null` / `undefined` without subscribing.
  *
  * @category Primitives
@@ -889,8 +918,9 @@ export function derived&lt;T extends Readable | null | undefined, R&gt;(
   options?: ReadableOptions&lt;R&gt;,
 ): Owned&lt;Readable&lt;R&gt;&gt;;
 /**
- * Creates a lazy {@link computed} node with explicitly declared {@link Readable} dependencies.
- * Pass a reactive collection's `$` readable when depending on a collection.
+ * Creates a lazy derived {@link Readable} from explicitly declared dependencies.
+ * Prefer `derived` over {@link computed} when dependencies are fixed.
+ * Pass a reactive collection's `$` readable when depending on whole-collection updates.
  * `null` and `undefined` entries pass through as `null` / `undefined` without subscribing.
  *
  * @category Primitives
@@ -1044,7 +1074,7 @@ export function until&lt;T&gt;(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-16T09:16:41.597Z
+                at 2026-12-17T08:28:25.943Z
             </div>
         <script src="../prettify.js"></script>
         <script>
