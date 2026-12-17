@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.0.0-rc.6](https://github.com/embrajs/reactivity/compare/v1.0.0-rc.5...v1.0.0-rc.6) (2026-12-17)
+
 ## [1.0.0-rc.5](https://github.com/embrajs/reactivity/compare/v1.0.0-rc.4...v1.0.0-rc.5) (2026-12-07)
 
 ### Bug Fixes
