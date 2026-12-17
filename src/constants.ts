@@ -1,6 +1,14 @@
+declare global {
+  interface EmbraReactivityTypeSymbols {
+    readonly CONTRACT: unique symbol;
+  }
+}
+
 export const CONTRACT_VERSION = "v1";
 export type CONTRACT_VERSION = typeof CONTRACT_VERSION;
-export const CONTRACT_SYMBOL: unique symbol = Symbol.for("@embra/reactivity");
+export const CONTRACT_SYMBOL: EmbraReactivityTypeSymbols["CONTRACT"] = Symbol.for(
+  "@embra/reactivity",
+) as EmbraReactivityTypeSymbols["CONTRACT"];
 
 export enum NodeFlags {
   None = 0,

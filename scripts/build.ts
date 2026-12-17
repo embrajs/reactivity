@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pruneBranchesPlugin } from "@embra/esbuild-plugin-prune-branches";
@@ -63,6 +63,17 @@ await buildDts({
 
 const dtsBundle = await readFile(join(outdir, "index.d.mts"), "utf8");
 assert(dtsBundle.includes("llms.txt"), "Package guide missing from index.d.mts");
+const dtsFiles = (await readdir(outdir)).filter((file) => /\.d\.m?ts$/.test(file));
+const allDts = (await Promise.all(dtsFiles.map((file) => readFile(join(outdir, file), "utf8")))).join("\n");
+assert(
+  allDts.includes('declare const CONTRACT_SYMBOL: EmbraReactivityTypeSymbols["CONTRACT"]') &&
+    allDts.includes("[CONTRACT_SYMBOL]: CONTRACT_VERSION"),
+  "Global contract symbol missing from dist declarations",
+);
+assert(
+  !/EmbraReactivityGlobals|ValueNode|ComputedNode/.test(allDts),
+  "Internal declarations leaked into dist declarations",
+);
 
 const prodBundle = await readFile(join(outdir, "index.mjs"), "utf8");
 const devBundle = await readFile(join(outdir, "index.dev.mjs"), "utf8");

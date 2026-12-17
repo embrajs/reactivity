@@ -109,4 +109,19 @@ describe("readable predicates", () => {
     if (isReadable(source)) expectTypeOf(source).toEqualTypeOf<Readable<number>>();
     if (isWritable(source)) expectTypeOf(source).toEqualTypeOf<Writable<number>>();
   });
+
+  it("brands Readable with the shared global contract symbol type", () => {
+    expectTypeOf(CONTRACT_SYMBOL).toEqualTypeOf<EmbraReactivityTypeSymbols["CONTRACT"]>();
+    expectTypeOf<Readable<number>[typeof CONTRACT_SYMBOL]>().toEqualTypeOf<CONTRACT_VERSION>();
+    const plainLike = {
+      value: 1,
+      get: () => 1,
+      peek: () => 1,
+      subscribe: () => () => {},
+      toJSON: () => 1,
+      toString: () => "1",
+      valueOf: () => 1,
+    };
+    expectTypeOf(plainLike).not.toExtend<Readable<number>>();
+  });
 });

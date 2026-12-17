@@ -108,7 +108,7 @@ export interface SubscribeOptions {
  * @category Primitives
  */
 export interface Readable<T = any> {
-  [CONTRACT_SYMBOL]: CONTRACT_VERSION;
+  readonly [CONTRACT_SYMBOL]: CONTRACT_VERSION;
   /**
    * Current value (shorthand for {@link get}).
    *

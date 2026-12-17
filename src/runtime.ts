@@ -3,13 +3,12 @@ import type { Observer, Source, WatchNode } from "./node";
 
 export type QueueItem = Source | WatchNode;
 
-declare global {
-  interface EmbraReactivityGlobals {
-    [CONTRACT_SYMBOL]?: EmbraReactivityRuntimes;
-  }
-  interface EmbraReactivityRuntimes {
-    [CONTRACT_VERSION]?: Runtime;
-  }
+interface EmbraReactivityGlobals {
+  [CONTRACT_SYMBOL]?: EmbraReactivityRuntimes;
+}
+
+interface EmbraReactivityRuntimes {
+  [CONTRACT_VERSION]?: Runtime;
 }
 
 export enum QueueFlags {
