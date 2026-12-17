@@ -125,12 +125,18 @@ export function writable<T = any>(value: T, config?: WritableOptions<T>): Owned<
 }
 
 /**
- * Computes lazily and caches within the current synchronous turn while tracking its
- * {@link Readable} inputs. Unobserved nodes automatically disconnect in a microtask,
- * allowing unused nodes to be garbage-collected without calling {@link Owned | dispose()}.
- * Computations and equality callbacks are read-only. A detached node recomputes on
- * its next read. Failed computations are not repaired automatically; dispose and
- * recreate the affected graph.
+ * Computes lazily and caches within the current synchronous turn while dynamically
+ * tracking any {@link Readable} or reactive collection reads during evaluation.
+ *
+ * Prefer {@link derived} when dependencies are fixed; use `computed` for conditional
+ * or dynamic dependencies (such as short-circuit branches, nested {@link Readable}s,
+ * or per-key reactive collection queries).
+ *
+ * Unobserved nodes automatically disconnect in a microtask, allowing unused nodes to
+ * be garbage-collected without calling {@link Owned | dispose()}. Computations and
+ * equality callbacks are read-only. A detached node recomputes on its next read.
+ * Failed computations are not repaired automatically; dispose and recreate the
+ * affected graph.
  *
  * @category Primitives
  */
@@ -147,8 +153,11 @@ function readDep(dep: Source | null | undefined): any {
 }
 
 /**
- * Creates a lazy {@link computed} node with an explicitly declared {@link Readable} dependency.
- * Pass a reactive collection's `$` readable when depending on a collection.
+ * Creates a lazy derived {@link Readable} from an explicitly declared dependency.
+ *
+ * Prefer `derived` over {@link computed} whenever dependencies are fixed: it avoids
+ * dynamic tracking overhead on updates and isolates `compute` from accidental reads.
+ * Pass a reactive collection's `$` readable when depending on whole-collection updates.
  * `null` and `undefined` sources pass through as `null` / `undefined` without subscribing.
  * Caches within the current synchronous turn; unobserved nodes disconnect in a microtask.
  *
@@ -160,7 +169,7 @@ export function derived<T, R>(
   options?: ReadableOptions<R>,
 ): Owned<Readable<R>>;
 /**
- * Creates a lazy {@link computed} node with an explicitly declared {@link Readable}, `null`, or `undefined` dependency.
+ * Creates a lazy derived {@link Readable} from an explicitly declared {@link Readable}, `null`, or `undefined` dependency.
  * `null` and `undefined` sources pass through as `null` / `undefined` without subscribing.
  *
  * @category Primitives
@@ -171,8 +180,9 @@ export function derived<T extends Readable | null | undefined, R>(
   options?: ReadableOptions<R>,
 ): Owned<Readable<R>>;
 /**
- * Creates a lazy {@link computed} node with explicitly declared {@link Readable} dependencies.
- * Pass a reactive collection's `$` readable when depending on a collection.
+ * Creates a lazy derived {@link Readable} from explicitly declared dependencies.
+ * Prefer `derived` over {@link computed} when dependencies are fixed.
+ * Pass a reactive collection's `$` readable when depending on whole-collection updates.
  * `null` and `undefined` entries pass through as `null` / `undefined` without subscribing.
  *
  * @category Primitives

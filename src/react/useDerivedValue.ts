@@ -8,6 +8,7 @@ import { useStableSources } from "./utils";
  * Derives a value from a single {@link Readable} using a pure transform function,
  * subscribes to the result, and returns it.
  *
+ * Prefer `useDerivedValue` over {@link useComputedValue} whenever dependencies are fixed.
  * Defaults to synchronous updates (`sync: true`).
  */
 export function useDerivedValue<T, R>(

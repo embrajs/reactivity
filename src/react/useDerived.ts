@@ -10,6 +10,7 @@ import { useIsomorphicLayoutEffect, useStableSources } from "./utils";
 
 /**
  * Creates a component-local {@link derived} {@link Readable} node from a single {@link Readable}.
+ * Prefer `useDerived` over {@link useComputed} whenever dependencies are fixed.
  * Always invokes the latest `compute` function committed by the component.
  */
 export function useDerived<T, R>(

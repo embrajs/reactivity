@@ -7,6 +7,9 @@ import { useValue } from "./useValue";
  * Evaluates `compute` inside a dynamic {@link computed} node, subscribes to it,
  * and returns the latest value.
  *
+ * Prefer {@link useDerivedValue} when dependencies are fixed; use `useComputedValue`
+ * for conditional or dynamic dependencies.
+ *
  * Defaults to synchronous updates (`sync: true`).
  */
 export function useComputedValue<T>(compute: () => T, options?: UseComputedValueOptions<T>): T {

@@ -16,7 +16,7 @@ Fine-grained reactivity with explicit ownership, built for AI agents.
 ## Features
 
 - **Explicit boundaries, zero proxy magic**: No `Proxy` traps or hidden mutation channels; expose `Readable<T>` or `Writable<T, S>` at module boundaries so read/write contracts stay clear when reading or editing code in isolation.
-- **Dynamic and static derivation**: `computed()` tracks dependencies automatically, while `derived()` declares static dependencies explicitly. Both evaluate lazily and disconnect automatically when unobserved.
+- **Static and dynamic derivation**: `derived()` declares fixed dependencies explicitly, while `computed()` tracks conditional or dynamic dependencies automatically. Both evaluate lazily and disconnect automatically when unobserved.
 - **Zero-cost ownership & loud failures**: Ownership is enforced at the type level with no runtime wrapper overhead—creators receive `Owned<T>`, while passing `Readable<T>` or `Writable<T>` hides `dispose()` with zero extra allocation. Dependency cycles and dev-mode writes to disposed sources fail immediately with the original disposal stack trace.
 - **Predictable scheduling**: `watch()` and `source.subscribe()` batch notifications in a microtask by default, with `{ sync: true }` and `batch()` when synchronous execution is needed.
 - **Text-native observability**: `@embra/reactivity/debug` provides non-intrusive snapshots (`inspect`), plain-text dependency and observer trees (`formatTree`), causal attribution (`spy` / `trace`), and deterministic text timelines (`record`)—designed for tests and AI agent diagnostics, with zero production overhead via package export conditions.
@@ -53,12 +53,13 @@ import { batch, computed, derived, watch, writable } from "@embra/reactivity";
 
 const firstName$ = writable("Ada");
 const lastName$ = writable("Lovelace");
+const formal$ = writable(true);
 
-// Dynamic dependency tracking
-const fullName$ = computed(() => `${firstName$.value} ${lastName$.value}`);
+// Explicit fixed dependencies (default for fixed inputs)
+const fullName$ = derived([firstName$, lastName$], (first, last) => `${first} ${last}`);
 
-// Explicit static dependencies
-const greeting$ = derived(fullName$, (name) => `Hello, ${name}!`);
+// Dynamic / conditional dependency tracking
+const greeting$ = computed(() => `Hello, ${formal$.value ? fullName$.value : firstName$.value}!`);
 
 const stop = watch(() => {
   console.log(greeting$.value);
@@ -112,9 +113,9 @@ const safeVolume$ = withSetter(volume$, (v: number | string) => {
 const items$ = writable([1, 2, 3], { equal: arrayShallowEqual });
 ```
 
-### Derived State (`computed` / `derived`)
+### Derived State (`derived` / `computed`)
 
-`computed()` tracks any `Readable` accessed via `.value` or `.get()` during evaluation. `derived()` takes a single `Readable` or a tuple of `Readable`s upfront to avoid dynamic tracking overhead:
+Prefer `derived()` when dependencies are fixed—it accepts a single `Readable`, a tuple of `Readable`s, or nullable sources upfront, avoids dynamic tracking overhead on updates, and prevents accidental dependency capture. Use `computed()` when dependencies are conditional/dynamic or when reading per-key reactive collection queries (`map.get(k)`, `set.has(v)`):
 
 ```ts
 import { computed, derived, writable } from "@embra/reactivity";
@@ -123,6 +124,7 @@ const price$ = writable(10);
 const qty$ = writable(2);
 const discount$ = writable(0.1);
 
+const isEmpty$ = derived(qty$, (q) => q === 0);
 const subtotal$ = derived([price$, qty$], (price, qty) => price * qty);
 
 const total$ = computed(() => {
@@ -131,7 +133,7 @@ const total$ = computed(() => {
 });
 ```
 
-Both `computed()` and `derived()` are lazy: they only compute when read or observed, and automatically disconnect from upstream dependencies when their last observer leaves.
+Both `derived()` and `computed()` are lazy: they only compute when read or observed, and automatically disconnect from upstream dependencies when their last observer leaves.
 
 ### Effects, Subscriptions & Scheduling (`watch` / `subscribe` / `until` / `batch`)
 
@@ -241,14 +243,14 @@ Additional hooks exported by `@embra/reactivity/react`: `useWritable`, `useCompu
 `@embra/reactivity/debug` emits structured snapshots and deterministic plain-text timelines (timestamps are off by default in `record()`), allowing both test suites and AI agents to inspect reactive graphs without a browser UI. For interactive browser debugging, `customFormatter()` registers a Chrome DevTools custom object formatter.
 
 ```ts
-import { computed, writable } from "@embra/reactivity";
+import { derived, writable } from "@embra/reactivity";
 import { customFormatter, formatTree, getDependencyTree, inspect, record, spy, trace } from "@embra/reactivity/debug";
 
 // Enable Chrome DevTools custom object formatter
 customFormatter();
 
 const a$ = writable(1, { name: "a" });
-const b$ = computed(() => a$.value * 2, { name: "b" });
+const b$ = derived(a$, (n) => n * 2, { name: "b" });
 
 // Non-intrusive snapshot (does not trigger computation or tracking)
 console.log(inspect(b$));

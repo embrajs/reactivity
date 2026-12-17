@@ -1,7 +1,7 @@
 ---
 
 name: embra-reactivity
-description: Use when writing, refactoring, or debugging code that imports @embra/reactivity (core, /react, /debug). Covers writable, computed, derived, watch, withSetter, until, reactiveMap/Set/List, useValue, Reactive, inspect, record.
+description: Use when writing, refactoring, or debugging code that imports @embra/reactivity (core, /react, /debug). Covers writable, derived, computed, watch, withSetter, until, reactiveMap/Set/List, useValue, Reactive, inspect, record.
 ---
 
 # @embra/reactivity
@@ -51,24 +51,35 @@ items$.update((prev) => [...prev, "a"]);
 
 ## 2. Derivations (`derived` vs `computed`)
 
-- Prefer `derived()` when dependencies are fixed (avoids dynamic tracking); use `computed()` for conditional/dynamic dependencies. Both are lazy and auto-disconnect when unobserved.
-- `computed`, `derived`, and `equal` callbacks must be **read-only**.
+- **Default to `derived()`** whenever the input `Readable`s are fixed (single source, tuple of sources, nullable sources, or point-free transforms). It declares dependencies explicitly, avoids per-update tracking overhead, isolates the callback from accidental reads, and passes `null` / `undefined` sources through without subscribing.
+- **Use `computed()`** when dependencies are conditional/dynamic (short-circuit branches, nested `Readable`s) or when reading per-key reactive collection queries (`map.get(k)`, `map.has(k)`, `set.has(v)`).
+- Both are lazy and auto-disconnect when unobserved. `derived`, `computed`, and `equal` callbacks must be **read-only**.
 
 ```ts
-import { computed, derived, writable } from "@embra/reactivity";
+import { computed, derived, reactiveMap, writable } from "@embra/reactivity";
 
 const price$ = writable(10);
 const qty$ = writable(2);
 const discount$ = writable(0.1);
+const cache = reactiveMap<string, number>();
 
-// Fixed dependencies -> derived()
+// ✅ Fixed single source -> derived() (point-free pure functions also work directly)
+const priceLabel$ = derived(price$, String);
+const isEmpty$ = derived(qty$, (q) => q === 0);
+
+// ✅ Fixed multiple sources -> derived([...], ...)
 const subtotal$ = derived([price$, qty$], (price, qty) => price * qty);
 
-// Conditional dependencies -> computed()
-const total$ = computed(() => (subtotal$.value > 0 ? subtotal$.value * (1 - discount$.value) : 0));
+// ❌ Avoid: using computed() for fixed Readable dependencies
+const badLabel$ = computed(() => String(price$.value));
+const badSubtotal$ = computed(() => price$.value * qty$.value);
 
-// ❌ Bad: writing reactive state inside computed/derived/equal
-const bad$ = computed(() => {
+// ✅ Conditional / dynamic dependencies or per-key collection queries -> computed()
+const total$ = computed(() => (subtotal$.value > 0 ? subtotal$.value * (1 - discount$.value) : 0));
+const cached$ = computed(() => cache.get("item-1"));
+
+// ❌ Bad: writing reactive state inside derived/computed/equal
+const badWrite$ = computed(() => {
   qty$.set(1);
   return price$.value;
 });
@@ -121,7 +132,7 @@ const raw = untrack(count$.get); // ✅ untracked read (or count$.peek())
 
 ## 4. Reactive Collections
 
-- Pass `collection.$` (not `collection`) to `derived()` and `.subscribe()`.
+- Pass `collection.$` (not `collection`) to `derived()` and `.subscribe()` for whole-collection updates; use `computed()` for per-key `map.get(k)` / `map.has(k)` / `set.has(v)` tracking or nested `Readable`s.
 - `reactiveList` does **not** extend `Array` — use `.get(i)`, `.set(i, v)`, `.length`; never index `list[i]` or mutate `list.array`.
 - `onDisposeValue` and `onChanged` fire **synchronously** and must not mutate the source collection (`onChanged` keys may contain duplicates).
 
@@ -143,16 +154,16 @@ map.onChanged((keys) => {
 ## 5. React (`@embra/reactivity/react`)
 
 - `useValue`, `useComputedValue`, `useDerivedValue`, and `<Reactive>` default to **`sync: true`** (keeps controlled inputs synchronous). `useWatch` defaults to **`sync: false`** and disposes on unmount.
-- `useComputed` / `useDerived` return a stable `Readable<T>` **without** re-rendering the parent; `useComputedValue` / `useDerivedValue` subscribe and return `T`.
+- `useDerived` / `useComputed` return a stable `Readable<T>` **without** re-rendering the parent; `useDerivedValue` / `useComputedValue` subscribe and return `T`. Follow the same rule as core: default to `useDerived` / `useDerivedValue` for fixed `Readable` inputs, and `useComputed` / `useComputedValue` for conditional/dynamic dependencies.
 
 ```tsx
 import { writable, type Readable } from "@embra/reactivity";
-import { Reactive, useComputed, useValue, useWatch, useWritable } from "@embra/reactivity/react";
+import { Reactive, useDerived, useValue, useWatch, useWritable } from "@embra/reactivity/react";
 
 function Editor({ external$ }: { external$: Readable<string> | string }) {
   const text$ = useWritable("");
   // Stable Readable<number> — Parent does NOT re-render when text$ changes
-  const length$ = useComputed(() => text$.value.length);
+  const length$ = useDerived(text$, (t) => t.length);
 
   // Non-Readable inputs pass through useValue() unchanged
   const external = useValue(external$);
@@ -177,11 +188,11 @@ function Editor({ external$ }: { external$: Readable<string> | string }) {
 Pass `{ name }` on key nodes. `spy`, `trace`, and `record` are dev-only (no-ops in production).
 
 ```ts
-import { computed, flush, writable } from "@embra/reactivity";
+import { derived, flush, writable } from "@embra/reactivity";
 import { formatTree, inspect, record, spy, trace } from "@embra/reactivity/debug";
 
 const a$ = writable(1, { name: "a" });
-const b$ = computed(() => a$.value * 2, { name: "b" });
+const b$ = derived(a$, (n) => n * 2, { name: "b" });
 
 // 1. Non-intrusive inspection (does not trigger lazy evaluation or tracking)
 console.log(inspect(b$)); // omit arg inside computed/watch for current observer
