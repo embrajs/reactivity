@@ -179,28 +179,33 @@ function Editor({ external$ }: { external$: Readable<string> | string }) {
 
 ## 6. Debugging (`@embra/reactivity/debug`)
 
-Pass `{ name }` on key nodes. `spy`, `trace`, and `record` are dev-only (no-ops in production).
+Pass `{ name }` on key nodes (named `derived()` / `computed()` callbacks also preserve `compute.name` in dev; anonymous nodes use stable `<kind>#<id>` labels). `getNodes`, `spy`, `trace`, and `record` are dev-only (no-ops / empty array in production).
 
 ```ts
 import { derived, flush, writable } from "@embra/reactivity";
-import { formatTree, inspect, record, spy, trace } from "@embra/reactivity/debug";
+import { formatTree, getNodeId, getNodes, inspect, record, spy, trace } from "@embra/reactivity/debug";
 
 const a$ = writable(1, { name: "a" });
 const b$ = derived(a$, (n) => n * 2, { name: "b" });
 
-// 1. Non-intrusive inspection (does not trigger lazy evaluation or tracking)
-console.log(inspect(b$)); // omit arg inside computed/watch for current observer
-console.log(formatTree(b$)); // dependency tree ("deps" default)
+// 1. Non-intrusive inspection & registry (does not trigger lazy evaluation or tracking)
+console.log(getNodeId(b$)); // stable monotonic ID (canonicalizes withSetter() lenses, and collection `.$` sources in dev)
+console.log(getNodes()); // live registered nodes in dev (excludes internal collection backing nodes & subscriptions)
+console.log(inspect(b$)); // includes `staticDeps` on undisposed derived() (and withSetter() lenses over them); omit arg inside computed/watch
+console.log(formatTree(b$)); // dependency tree ("deps" default, cycle-safe)
 console.log(formatTree(a$, "subs")); // observer tree
 
 // 2. Deterministic plain-text timeline for tests & repro scripts (timestamps off by default)
 const rec = record(() => {
   a$.set(2);
-  flush();
+  flush(); // emits `flush(sync)` (microtask flushes emit `flush(async)`)
 });
 console.log(rec.text, rec.stats);
 
 // 3. Live attribution
+// `spy` events carry multi-source `causes` alongside `cause` (console logs & `record()` text format the latest `cause`),
+// emit immediate `subscribe()` and `dispose()` events, suppress internal collection backing node/channel events,
+// and canonicalize `collection.$` subscribe events to `collection` in dev.
 const untrace = trace(b$);
 const unspy = spy({ filter: "b" });
 ```
