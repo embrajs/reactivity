@@ -11,7 +11,7 @@ import {
   ValueNode,
   WatchNode,
 } from "./node";
-import { NOOP_, runtime } from "./runtime";
+import { NOOP_, registerDevNode, runtime } from "./runtime";
 
 import type {
   Cleanup,
@@ -121,7 +121,11 @@ export function withSetter<T, S = T>(source: Readable<T>, setter: Setter<S>): Wr
  * @category Primitives
  */
 export function writable<T = any>(value: T, config?: WritableOptions<T>): Owned<Writable<T>> {
-  return new ValueNode(value, config);
+  const node = new ValueNode(value, config);
+  if (__DEV__) {
+    registerDevNode(node);
+  }
+  return node;
 }
 
 /**
@@ -141,7 +145,11 @@ export function writable<T = any>(value: T, config?: WritableOptions<T>): Owned<
  * @category Primitives
  */
 export function computed<T>(compute: () => T, options?: ReadableOptions<T>): Owned<Readable<T>> {
-  return new ComputedNode(compute, options);
+  const node = new ComputedNode(compute, options);
+  if (__DEV__) {
+    registerDevNode(node);
+  }
+  return node;
 }
 
 function unwrapDep(dep: Readable | null | undefined): Source | null | undefined {
@@ -228,6 +236,14 @@ export function derived<R>(
   }
   const node = new ComputedNode(fn, options);
   node.flags_ |= NodeFlags.DepsStatic;
+  if (__DEV__) {
+    if (options?.name === undefined && compute.name) {
+      node.name = compute.name;
+    }
+    const rawDeps = isArray ? sources : [sources];
+    node.__dev_staticDeps = rawDeps.map(unwrapDep).filter((d): d is Source => d != null);
+    registerDevNode(node);
+  }
   return node;
 }
 
@@ -256,6 +272,9 @@ export interface WatchOptions {
  */
 export function watch(effect: WatchEffect, options?: WatchOptions): Cleanup {
   const node = new WatchNode(effect, options?.sync ? NodeFlags.None : NodeFlags.QueueModeAsync);
+  if (__DEV__) {
+    registerDevNode(node);
+  }
   try {
     batch(() => runEffect(node));
   } catch (error) {

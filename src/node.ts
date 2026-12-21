@@ -8,7 +8,18 @@ import {
   removeSub,
 } from "./broadcast";
 import { CONTRACT_SYMBOL, CONTRACT_VERSION, LinkFlags, NodeFlags } from "./constants";
-import { asyncQueue_, clearQueue, NOOP_, QueueFlags, type Runtime, runtime, syncQueue_ } from "./runtime";
+import {
+  asyncQueue_,
+  clearDevCauses,
+  clearQueue,
+  NOOP_,
+  QueueFlags,
+  type Runtime,
+  registerDevNode,
+  runtime,
+  syncQueue_,
+  unregisterDevNode,
+} from "./runtime";
 import type {
   Cleanup,
   EffectContext,
@@ -59,6 +70,9 @@ export function batch<T>(fn: () => T): T {
       }
     }
     if (outer) {
+      if (__DEV__) {
+        clearDevCauses();
+      }
       clearQueue(syncQueue_);
       clearQueue(asyncQueue_);
     }
@@ -155,7 +169,9 @@ function ValueNode<T>(this: ValueNode<T>, value: T, options?: ReadableOptions<T>
       if (__DEV__) {
         const prevValue = this.value_;
         this.value_ = value;
-        runtime.__dev_spy?.({ type: "set", node: this, prevValue, nextValue: value, changed: true });
+        if (!(this.flags_ & NodeFlags.Internal)) {
+          runtime.__dev_spy?.({ type: "set", node: this, prevValue, nextValue: value, changed: true });
+        }
       } else {
         this.value_ = value;
       }
@@ -173,7 +189,9 @@ function ValueNode<T>(this: ValueNode<T>, value: T, options?: ReadableOptions<T>
       }
     } else {
       if (__DEV__) {
-        runtime.__dev_spy?.({ type: "set", node: this, prevValue: this.value_, nextValue: value, changed: false });
+        if (!(this.flags_ & NodeFlags.Internal)) {
+          runtime.__dev_spy?.({ type: "set", node: this, prevValue: this.value_, nextValue: value, changed: false });
+        }
       }
     }
   };
@@ -197,6 +215,8 @@ declare class ComputedNode<T = any> implements ISubList, IDepList, Readable<T> {
   // The confirmed tail during collection; the actual tail outside collection.
   depTail_: Link | null;
   compute_: ((...values: any[]) => T) | null;
+  /** Development-only declared static dependencies for `derived()` nodes; cleared on dispose. */
+  __dev_staticDeps?: Source[] | null;
   dispose(): void;
   subscribe(callback: Subscriber, options?: SubscribeOptions): Cleanup;
   toJSON(key?: string): unknown;
@@ -275,59 +295,32 @@ function ComputedNode<T>(this: ComputedNode<T>, compute: (...values: any[]) => T
   },
 
   subscribe(callback: Subscriber, options?: SubscribeOptions): Cleanup {
-    const node = new WatchNode(
-      callback as unknown as WatchEffect,
-      (options?.sync ? NodeFlags.None : NodeFlags.QueueModeAsync) | NodeFlags.DepsStatic,
-    );
-    try {
-      untrack(() =>
-        batch(() => {
-          const value = readSource(this);
-          if (!(this.flags_ & NodeFlags.Disposed)) {
-            const link = createLink(this, node);
-            link.value_ = value;
-            node.depHead_ = node.depTail_ = link;
-            appendSub(this, link);
-          }
-          if (options?.immediate !== false) {
-            node.flags_ |= NodeFlags.Running;
-            try {
-              node.callback_(value);
-            } finally {
-              node.flags_ &= ~NodeFlags.Running;
-              if (node.flags_ & NodeFlags.Disposed) {
-                finalizeEffectDisposal(node);
-              }
-            }
-          }
-          if (this.flags_ & NodeFlags.Disposed) {
-            node.dispose();
-          }
-        }),
-      );
-    } catch (error) {
-      node.dispose();
-      throw error;
-    }
-    return node.dispose;
+    return subscribeSource(this, callback, options, true);
   },
 
   dispose(): void {
-    if (!(this.flags_ & NodeFlags.Disposed)) {
-      const isComputed = this.flags_ & NodeFlags.KindComputedNode;
+    const prevFlags = this.flags_;
+    if (!(prevFlags & NodeFlags.Disposed)) {
+      const isComputed = prevFlags & NodeFlags.KindComputedNode;
       this.flags_ = isComputed | NodeFlags.Disposed;
 
       if (__DEV__) {
         if (!isComputed) {
           (this as ValueNode).__dev_disposed_at ??= new Error();
         }
-        runtime.__dev_spy?.({ type: "dispose", node: this });
+        if (!(prevFlags & NodeFlags.Internal)) {
+          unregisterDevNode(this);
+          runtime.__dev_spy?.({ type: "dispose", node: this });
+        }
       }
 
       if (isComputed) {
         (this as ComputedNode).depTail_ = null;
         trimDependencies(this as ComputedNode);
         (this as ComputedNode).compute_ = null;
+        if (__DEV__) {
+          (this as ComputedNode).__dev_staticDeps = null;
+        }
       }
 
       clearSubs(this);
@@ -414,7 +407,8 @@ function WatchNode(this: WatchNode, callback: WatchEffect, flags: NodeFlags) {
     if (!(this.flags_ & NodeFlags.Disposed)) {
       this.flags_ |= NodeFlags.Disposed;
       if (__DEV__) {
-        if (!(this.flags_ & NodeFlags.DepsStatic)) {
+        if (!(this.flags_ & NodeFlags.Internal)) {
+          unregisterDevNode(this);
           runtime.__dev_spy?.({ type: "dispose", node: this });
         }
       }
@@ -757,6 +751,91 @@ function finalizeEffectDisposal(effect: WatchNode): void {
   runEffectCleanup(effect);
 }
 
+export function subscribeInternal(source: Source, callback: Subscriber, options?: SubscribeOptions): Cleanup {
+  return subscribeSource(source, callback, options, false);
+}
+
+function subscribeSource(
+  source: Source,
+  callback: Subscriber,
+  options: SubscribeOptions | undefined,
+  registerDev: boolean,
+): Cleanup {
+  const node = new WatchNode(
+    callback as unknown as WatchEffect,
+    (options?.sync ? NodeFlags.None : NodeFlags.QueueModeAsync) | NodeFlags.DepsStatic,
+  );
+  if (__DEV__) {
+    if (registerDev) {
+      registerDevNode(node);
+    } else {
+      node.flags_ |= NodeFlags.Internal;
+    }
+  }
+  try {
+    untrack(() =>
+      batch(() => {
+        const value = readSource(source);
+        if (!(source.flags_ & NodeFlags.Disposed)) {
+          const link = createLink(source, node);
+          link.value_ = value;
+          node.depHead_ = node.depTail_ = link;
+          appendSub(source, link);
+        }
+        if (options?.immediate !== false) {
+          node.flags_ |= NodeFlags.Running;
+          try {
+            if (__DEV__) {
+              emitDevSubscribe(source, node, value);
+            }
+            node.callback_(value);
+          } finally {
+            node.flags_ &= ~NodeFlags.Running;
+            if (node.flags_ & NodeFlags.Disposed) {
+              finalizeEffectDisposal(node);
+            }
+          }
+        }
+        if (source.flags_ & NodeFlags.Disposed) {
+          node.dispose();
+        }
+      }),
+    );
+  } catch (error) {
+    node.dispose();
+    throw error;
+  }
+  return node.dispose;
+}
+
+function emitDevSubscribe(source: Source, effect: WatchNode, value: unknown): void {
+  if (!(effect.flags_ & NodeFlags.Internal)) {
+    const isAsync = !!(effect.flags_ & NodeFlags.QueueModeAsync);
+    runtime.__dev_spy?.({
+      type: "subscribe",
+      node: runtime.__dev_collectionBySource?.get(source) ?? source,
+      value,
+      sync: !isAsync,
+      count: countMatchingSubscribers(source, isAsync),
+    });
+  }
+}
+
+function countMatchingSubscribers(source: Source, async: boolean): number {
+  let count = 0;
+  for (let link = source.subHead_; link !== null; link = link.subNext_) {
+    const flags = link.observer_.flags_;
+    if (
+      (flags & (NodeFlags.KindSubscriberNode | NodeFlags.DepsStatic)) ===
+        (NodeFlags.KindSubscriberNode | NodeFlags.DepsStatic) &&
+      !!(flags & NodeFlags.QueueModeAsync) === async
+    ) {
+      count++;
+    }
+  }
+  return count;
+}
+
 export function runEffect(effect: WatchNode): void {
   const previousObserver = runtime.currentObserver_;
   runtime.currentObserver_ = null;
@@ -775,13 +854,7 @@ export function runEffect(effect: WatchNode): void {
       const value = source.value_;
       link.value_ = value;
       if (__DEV__) {
-        runtime.__dev_spy?.({
-          type: "subscribe",
-          node: source,
-          value,
-          sync: !(effect.flags_ & NodeFlags.QueueModeAsync),
-          count: 1,
-        });
+        emitDevSubscribe(source, effect, value);
       }
       effect.callback_(value);
     } else {
@@ -878,7 +951,15 @@ function flushEffects(mode: NodeFlags): void {
         queue.head_ = queue.tail_ = 0;
       }
     }
+    if (__DEV__) {
+      if (syncQueue_.head_ === syncQueue_.tail_ && asyncQueue_.head_ === asyncQueue_.tail_) {
+        clearDevCauses();
+      }
+    }
   } catch (error) {
+    if (__DEV__) {
+      clearDevCauses();
+    }
     clearQueue(syncQueue_);
     clearQueue(asyncQueue_);
     throw error;
@@ -893,18 +974,19 @@ function flushEffects(mode: NodeFlags): void {
   }
 }
 
-function flushAsyncQueue(): void {
+function flushAsyncQueue(isAsync?: boolean): void {
   if (syncQueue_.head_ === syncQueue_.tail_ && asyncQueue_.head_ === asyncQueue_.tail_) {
     asyncQueue_.flags_ &= ~QueueFlags.Running;
     return;
   }
   if (__DEV__) {
-    runtime.__dev_spy?.({ type: "flush-start", async: true });
+    const async = isAsync !== false;
+    runtime.__dev_spy?.({ type: "flush-start", async });
     try {
       flushEffects(NodeFlags.QueueModeAsync);
-      runtime.__dev_spy?.({ type: "flush-end", async: true });
+      runtime.__dev_spy?.({ type: "flush-end", async });
     } catch (error) {
-      runtime.__dev_spy?.({ type: "flush-end", async: true, error });
+      runtime.__dev_spy?.({ type: "flush-end", async, error });
       throw error;
     }
   } else {
@@ -918,7 +1000,7 @@ export function flush(): void {
       throw new Error("flush during computation");
     }
   }
-  flushAsyncQueue();
+  flushAsyncQueue(false);
 }
 
 export function untrack<T>(fn: () => T): T {

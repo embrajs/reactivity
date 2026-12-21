@@ -240,11 +240,21 @@ Additional hooks exported by `@embra/reactivity/react`: `useWritable`, `useCompu
 
 ## Debugging (`@embra/reactivity/debug`)
 
-`@embra/reactivity/debug` emits structured snapshots and deterministic plain-text timelines (timestamps are off by default in `record()`), allowing both test suites and AI agents to inspect reactive graphs without a browser UI. For interactive browser debugging, `customFormatter()` registers a Chrome DevTools custom object formatter.
+`@embra/reactivity/debug` emits structured snapshots and deterministic plain-text timelines (timestamps are off by default in `record()`), allowing test suites, tooling, and AI agents to inspect reactive graphs without a browser UI. In development builds, `getNodes()` enumerates live registered nodes (excluding internal collection backing nodes and subscriptions), `getNodeId()` returns canonical monotonic IDs (canonicalizing collection `$` sources in dev builds), `inspect()` includes declared `staticDeps` on undisposed `derived()` nodes (including `withSetter()` lenses over them), and `spy()` / `record()` suppress internal collection backing events, canonicalize `collection.$` subscriptions to the collection, carry multi-source `causes` alongside `cause` (while console logs and `record()` text timelines format the latest `cause`), emit immediate `subscribe()` and `dispose()` events, and distinguish `flush(sync)` vs `flush(async)`. For interactive browser debugging, `customFormatter()` registers a Chrome DevTools custom object formatter.
 
 ```ts
 import { derived, writable } from "@embra/reactivity";
-import { customFormatter, formatTree, getDependencyTree, inspect, record, spy, trace } from "@embra/reactivity/debug";
+import {
+  customFormatter,
+  formatTree,
+  getDependencyTree,
+  getNodeId,
+  getNodes,
+  inspect,
+  record,
+  spy,
+  trace,
+} from "@embra/reactivity/debug";
 
 // Enable Chrome DevTools custom object formatter
 customFormatter();
@@ -252,7 +262,8 @@ customFormatter();
 const a$ = writable(1, { name: "a" });
 const b$ = derived(a$, (n) => n * 2, { name: "b" });
 
-// Non-intrusive snapshot (does not trigger computation or tracking)
+// Non-intrusive snapshot & live registry (does not trigger computation or tracking)
+console.log(getNodeId(b$), getNodes().length);
 console.log(inspect(b$));
 console.log(formatTree(getDependencyTree(b$)));
 

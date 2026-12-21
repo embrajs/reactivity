@@ -10,6 +10,9 @@ export const CONTRACT_SYMBOL: EmbraReactivityTypeSymbols["CONTRACT"] = Symbol.fo
   "@embra/reactivity",
 ) as EmbraReactivityTypeSymbols["CONTRACT"];
 
+/** Cross-realm prototype marker identifying reactive collections (`"list" | "map" | "set"`). */
+export const COLLECTION_SYMBOL: symbol = Symbol.for("@embra/reactivity/collection");
+
 export enum NodeFlags {
   None = 0,
 
@@ -32,6 +35,8 @@ export enum NodeFlags {
   Initialized = 1 << 13,
   WatchSingleWrite = 1 << 14, // A Value has Watch links to mark on its next coalesced write.
   KindEphemeral = 1 << 15,
+  /** Development-only marker suppressing registry entry and spy events for internal backing nodes. */
+  Internal = 1 << 16,
 }
 
 export enum LinkFlags {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { batch, computed, reactiveList, watch, writable } from "../../src";
+import { batch, computed, flush, reactiveList, watch, writable } from "../../src";
 import { record } from "../../src/debug";
 import { runtime } from "../../src/runtime";
 import { setDevMode } from "../setup";
@@ -71,7 +71,7 @@ describe("record", () => {
       unchangedComputes: 0,
       effects: 1,
       subscribes: 1,
-      disposes: 3,
+      disposes: 4,
       errors: 0,
     });
     expect(rec2.text).toContain("ms)");
@@ -95,6 +95,12 @@ describe("record", () => {
     expect(rec.text).toContain('set writable(x): "hi" -> "bye"');
     expect(rec.text).toContain('flush(async) {\n  subscribe(async) writable(x) -> "bye" (1 listeners)');
     expect(runtime.__dev_spy).toBeUndefined();
+
+    const syncFlushRec = record(() => {
+      x$.set("sync-flush");
+      flush();
+    });
+    expect(syncFlushRec.text).toContain("flush(sync) {");
     stopSub();
   });
 

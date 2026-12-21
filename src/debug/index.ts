@@ -3,6 +3,8 @@ export {
   formatTree,
   type GraphTreeNode,
   getDependencyTree,
+  getNodeId,
+  getNodes,
   getObserverTree,
   inspect,
   type NodeKind,

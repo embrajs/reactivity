@@ -1,6 +1,7 @@
+import { COLLECTION_SYMBOL } from "../constants";
 import type { ValueNode } from "../node";
 import { batch } from "../reactivity";
-import { NOOP_, runtime } from "../runtime";
+import { NOOP_, registerDevNode, runtime } from "../runtime";
 import type { Cleanup, Owned, Readable, Writable } from "../types";
 import {
   type BatchChannel,
@@ -100,6 +101,13 @@ class ReactiveSetImpl<V> extends Set<V> implements ReactiveSet<V>, ReactiveColle
         super.add(value);
       }
     }
+    if (__DEV__) {
+      registerDevNode(this);
+    }
+  }
+
+  public get [COLLECTION_SYMBOL](): "set" {
+    return "set";
   }
 
   public get $(): Readable<ReadonlyReactiveSet<V>> {

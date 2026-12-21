@@ -1,6 +1,26 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { batch, computed, derived, reactiveList, reactiveMap, reactiveSet, watch, writable } from "../../src";
-import { formatTree, getDependencyTree, getObserverTree, inspect, type NodeSnapshot } from "../../src/debug";
+import {
+  batch,
+  computed,
+  derived,
+  reactiveList,
+  reactiveMap,
+  reactiveSet,
+  watch,
+  withSetter,
+  writable,
+} from "../../src";
+import { COLLECTION_SYMBOL } from "../../src/constants";
+import {
+  formatTree,
+  getDependencyTree,
+  getNodeId,
+  getNodes,
+  getObserverTree,
+  inspect,
+  type NodeSnapshot,
+} from "../../src/debug";
+import { registerDevNode, runtime } from "../../src/runtime";
 import { setDevMode } from "../setup";
 
 afterEach(() => {
@@ -189,9 +209,9 @@ describe("inspect", () => {
     const tree1 = formatTree(anon1$);
     const tree2 = formatTree(anon1$);
     const tree3 = formatTree(anon2$);
-    expect(tree1).toMatch(/^writable@[0-9a-f]{4} = 1$/);
+    expect(tree1).toMatch(/^writable#\d+ = 1$/);
     expect(tree1).toBe(tree2);
-    expect(tree3).toMatch(/^writable@[0-9a-f]{4} = 2$/);
+    expect(tree3).toMatch(/^writable#\d+ = 2$/);
 
     // Mark dirty & pending to cover tree status tags and various value summaries
     a$.set(2);
@@ -234,7 +254,7 @@ describe("inspect", () => {
 
     const list = reactiveList([1]);
     const stopListSub = list.$.subscribe(() => {});
-    expect(formatTree(getObserverTree(list)!)).toMatch(/list@[0-9a-f]{4} = Array\(1\)/);
+    expect(formatTree(getObserverTree(list)!)).toMatch(/list#\d+ = Array\(1\)/);
     stopListSub();
 
     stopWatch();
@@ -244,5 +264,159 @@ describe("inspect", () => {
     expect(formatTree(getDependencyTree(c$)!)).toContain("[dirty]");
     c$.dispose();
     expect(formatTree(getDependencyTree(c$)!)).toContain("[disposed]");
+  });
+
+  it("exposes staticDeps, preserves derived compute.name, canonicalizes IDs, and guards tree cycles", () => {
+    const a$ = writable(1, { name: "a" });
+    const b$ = writable(2, { name: "b" });
+    const c$ = writable(3, { name: "c" });
+    const lens$ = withSetter(a$, (v: number) => a$.set(v));
+
+    const d1$ = derived(null, (v) => v);
+    const d2$ = derived([lens$, null], function calcPair(x) {
+      return x;
+    });
+    const d2b$ = derived([null, b$], (x, y) => [x, y]);
+    const d3$ = derived([a$, b$, null, c$], (x, y, _n, z) => x + y + z);
+    const dExplicitEmpty$ = derived(
+      a$,
+      function ignoredName(x) {
+        return x;
+      },
+      { name: "" },
+    );
+
+    expect(inspect(d1$)?.staticDeps).toEqual([]);
+    expect(inspect(d2$)?.name).toBe("calcPair");
+    expect(inspect(d2$)?.staticDeps).toEqual([a$]);
+    expect(inspect(d2b$)?.staticDeps).toEqual([b$]);
+    expect(inspect(d3$)?.staticDeps).toEqual([a$, b$, c$]);
+    expect(inspect(withSetter(d3$, () => {}))?.staticDeps).toEqual([a$, b$, c$]);
+    expect(inspect(dExplicitEmpty$)?.name).toBe("");
+
+    // Cleared on dispose alongside compute_
+    d2$.dispose();
+    expect(inspect(d2$)?.staticDeps).toBeUndefined();
+
+    // Canonical stable monotonic IDs
+    expect(getNodeId(null)).toBeNull();
+    expect(getNodeId({})).toBeNull();
+    const idA = getNodeId(a$)!;
+    expect(typeof idA).toBe("number");
+    expect(getNodeId(lens$)).toBe(idA);
+
+    const list = reactiveList([1]);
+    const map = reactiveMap([["k", 1]]);
+    const set = reactiveSet(["x"]);
+    expect(COLLECTION_SYMBOL in list).toBe(true);
+    expect(Object.hasOwn(list, COLLECTION_SYMBOL)).toBe(false);
+    expect(COLLECTION_SYMBOL in map).toBe(true);
+    expect(Object.hasOwn(map, COLLECTION_SYMBOL)).toBe(false);
+    expect(COLLECTION_SYMBOL in set).toBe(true);
+    expect(Object.hasOwn(set, COLLECTION_SYMBOL)).toBe(false);
+    expect(getNodeId(list.$)).toBe(getNodeId(list));
+    expect(getNodeId(map)).toBeTypeOf("number");
+    expect(getNodeId(set)).toBeTypeOf("number");
+
+    // Registry lists live user nodes, skips internal collection sources & subscriptions, and prunes dead refs
+    const prevNodes = runtime.__dev_nodes;
+    const prevRefs = runtime.__dev_nodeRefs;
+    const prevPrune = runtime.__dev_pruneAt;
+    runtime.__dev_nodes = undefined;
+    runtime.__dev_nodeRefs = undefined;
+    expect(getNodes()).toEqual([]);
+
+    const colList = reactiveList([1]);
+    const colMap = reactiveMap([["k", 1]]);
+    const stopListDispose = colList.onDisposeValue(() => {});
+    const stopMapChange = colMap.onChanged(() => {});
+    expect(getNodes()).toEqual([colList, colMap]);
+    colList.dispose();
+    expect(getNodes()).toEqual([colMap]);
+    stopListDispose();
+    stopMapChange();
+    colMap.dispose();
+    expect(getNodes()).toEqual([]);
+
+    const live$ = writable(42, { name: "live" });
+    registerDevNode(live$);
+    registerDevNode(live$); // duplicate guard
+    const deadRef = { deref: () => undefined } as unknown as WeakRef<object>;
+    runtime.__dev_nodes!.add(deadRef);
+    runtime.__dev_pruneAt = 0;
+    const next$ = writable(99, { name: "next" }); // triggers lazy prune
+    expect(runtime.__dev_nodes!.has(deadRef)).toBe(false);
+
+    const deadRef2 = { deref: () => undefined } as unknown as WeakRef<object>;
+    runtime.__dev_nodes!.add(deadRef2);
+    const alive = getNodes();
+    expect(alive).toContain(live$);
+    expect(alive).toContain(next$);
+    expect(runtime.__dev_nodes!.has(deadRef2)).toBe(false);
+
+    live$.dispose();
+    next$.dispose();
+    expect(getNodes()).not.toContain(live$);
+    runtime.__dev_nodes = prevNodes;
+    runtime.__dev_nodeRefs = prevRefs;
+    runtime.__dev_pruneAt = prevPrune;
+
+    // Cycle guard in getDependencyTree (synthetic cyclic link)
+    const cycA$ = computed(() => 1, { name: "cycA" });
+    const cycB$ = computed(() => 2, { name: "cycB" });
+    const fakeLink = {
+      source_: cycA$,
+      observer_: cycB$,
+      depNext_: null,
+      subNext_: null,
+      subPrev_: null,
+      flags_: 0,
+      value_: null,
+    };
+    (cycB$ as any).depHead_ = fakeLink;
+    const fakeBack = {
+      source_: cycB$,
+      observer_: cycA$,
+      depNext_: null,
+      subNext_: null,
+      subPrev_: null,
+      flags_: 0,
+      value_: null,
+    };
+    (cycA$ as any).depHead_ = fakeBack;
+    const cycTree = getDependencyTree(cycA$)!;
+    expect(cycTree.children[0].children[0].children).toEqual([]);
+    (cycA$ as any).depHead_ = null;
+    (cycB$ as any).depHead_ = null;
+
+    // Production mode returns empty array from getNodes() and skips dev hooks in derived/flushEffects
+    setDevMode(false);
+    expect(getNodes()).toEqual([]);
+    const pA$ = writable(1);
+    const pB$ = writable(2);
+    const pD$ = derived([pA$, pB$], (x, y) => x + y);
+    expect(pD$.get()).toBe(3);
+    const pStop = watch(
+      () => {
+        if (pA$.get() > 1) throw new Error("prod-eff-err");
+      },
+      { sync: true },
+    );
+    expect(() => pA$.set(2)).toThrow("prod-eff-err");
+    pStop();
+    pD$.dispose();
+    pA$.dispose();
+    pB$.dispose();
+
+    list.dispose();
+    map.dispose();
+    set.dispose();
+    d1$.dispose();
+    d2b$.dispose();
+    d3$.dispose();
+    dExplicitEmpty$.dispose();
+    a$.dispose();
+    b$.dispose();
+    c$.dispose();
   });
 });

@@ -2,10 +2,10 @@ import type { ReadonlyReactiveList } from "../collections/reactiveList";
 import type { ReadonlyReactiveMap } from "../collections/reactiveMap";
 import type { ReadonlyReactiveSet } from "../collections/reactiveSet";
 import { CollectionFlags } from "../collections/utils";
-import { NodeFlags } from "../constants";
+import { COLLECTION_SYMBOL, NodeFlags } from "../constants";
 import type { ComputedNode, Lens, Observer, Source, ValueNode, WatchNode } from "../node";
 import { isReadable } from "../reactivity";
-import { NOOP_, runtime } from "../runtime";
+import { getDevNodeId, getDevNodes, NOOP_, runtime } from "../runtime";
 import type { Readable } from "../types";
 
 /**
@@ -32,6 +32,8 @@ export interface NodeSnapshot<TValue = any> {
   disposed: boolean;
   disposedAt: Error | null;
   deps: any[];
+  /** Declared static inputs for `derived()` nodes (retained while undisposed even when unobserved). */
+  staticDeps?: any[];
   subs: any[];
   syncSubscriberCount: number;
   asyncSubscriberCount: number;
@@ -57,6 +59,7 @@ export interface GraphTreeNode<TValue = any> {
 }
 
 export interface ReactiveCollectionInternal {
+  readonly [COLLECTION_SYMBOL]: "list" | "map" | "set";
   flags_: CollectionFlags;
   source_: ValueNode | null;
   cleanup_: unknown;
@@ -66,15 +69,7 @@ export interface ReactiveCollectionInternal {
 
 /** @internal */
 export function isReactiveCollection(target: unknown): target is ReactiveCollectionInternal {
-  return (
-    typeof target === "object" &&
-    target !== null &&
-    !isReadable(target) &&
-    typeof (target as ReactiveCollectionInternal).flags_ === "number" &&
-    "source_" in target &&
-    "cleanup_" in target &&
-    (target instanceof Map || target instanceof Set || Array.isArray((target as ReactiveCollectionInternal).items_))
-  );
+  return typeof target === "object" && target !== null && COLLECTION_SYMBOL in target;
 }
 
 /** @internal */
@@ -111,13 +106,7 @@ export function getNodeKind(target: unknown): NodeKind | null {
     return "watch";
   }
   if (isReactiveCollection(target)) {
-    if (target instanceof Map) {
-      return "map";
-    }
-    if (target instanceof Set) {
-      return "set";
-    }
-    return "list";
+    return target[COLLECTION_SYMBOL];
   }
   return null;
 }
@@ -129,7 +118,7 @@ export function getNodeName(target: unknown): string {
     if (source.name) {
       return source.name;
     }
-    if (source.flags_ & NodeFlags.KindComputedNode) {
+    if ((source.flags_ & (NodeFlags.KindComputedNode | NodeFlags.DepsStatic)) === NodeFlags.KindComputedNode) {
       return (source as ComputedNode).compute_?.name || "";
     }
     return "";
@@ -141,7 +130,41 @@ export function getNodeName(target: unknown): string {
   return "";
 }
 
-const anonHandles = new WeakMap<object, string>();
+function canonicalizeNode(target: unknown): object | null {
+  if (typeof target !== "object" || target === null) {
+    return null;
+  }
+  const unwrapped = unwrapSource(target) as object;
+  return runtime.__dev_collectionBySource?.get(unwrapped) ?? unwrapped;
+}
+
+/**
+ * Returns the stable monotonic integer ID for a reactive node or collection,
+ * assigning one on first lookup. Canonicalizes `withSetter()` lenses (and collection `$` sources in development builds).
+ * Returns `null` for non-reactive values.
+ *
+ * @category Debug
+ */
+export function getNodeId(target: unknown): number | null {
+  if (getNodeKind(target) === null) {
+    return null;
+  }
+  return getDevNodeId(canonicalizeNode(target)!);
+}
+
+/**
+ * Returns all currently alive registered reactive nodes and collections in development builds.
+ * Lazily prunes dead weak references and excludes internal collection backing nodes.
+ * Always returns an empty array in production builds.
+ *
+ * @category Debug
+ */
+export function getNodes(): object[] {
+  if (__DEV__) {
+    return getDevNodes();
+  }
+  return [];
+}
 
 /** @internal */
 export function formatNodeLabel(target: unknown): string {
@@ -150,25 +173,20 @@ export function formatNodeLabel(target: unknown): string {
   if (name) {
     return `${kind}(${name})`;
   }
-  if (typeof target === "object" && target !== null) {
-    let handle = anonHandles.get(target);
-    if (handle === undefined) {
-      handle = Math.floor(Math.random() * 0x10000)
-        .toString(16)
-        .padStart(4, "0");
-      anonHandles.set(target, handle);
-    }
-    return `${kind}@${handle}`;
+  const canonical = canonicalizeNode(target);
+  if (canonical !== null) {
+    return `${kind}#${getDevNodeId(canonical)}`;
   }
   return kind;
 }
 
 /** @internal */
 export function getCollectionSnapshot(collection: ReactiveCollectionInternal): unknown {
-  if (collection instanceof Map) {
+  const kind = collection[COLLECTION_SYMBOL];
+  if (kind === "map") {
     return new Map(Map.prototype[Symbol.iterator].call(collection));
   }
-  if (collection instanceof Set) {
+  if (kind === "set") {
     return new Set(Set.prototype[Symbol.iterator].call(collection));
   }
   return collection.items_!.slice();
@@ -282,6 +300,10 @@ export function inspect(...args: unknown[]): NodeSnapshot | null {
   const source = ((node as Lens).lens_ ?? node) as Source;
   const flags = source.flags_;
   const isComputed = !!(flags & NodeFlags.KindComputedNode);
+  const staticDeps =
+    __DEV__ && isComputed && (source as ComputedNode).__dev_staticDeps
+      ? (source as ComputedNode).__dev_staticDeps!.slice()
+      : undefined;
   return {
     kind,
     name: getNodeName(source),
@@ -294,17 +316,19 @@ export function inspect(...args: unknown[]): NodeSnapshot | null {
     disposed: !!(flags & NodeFlags.Disposed),
     disposedAt: isComputed ? null : ((source as ValueNode).__dev_disposed_at ?? null),
     deps: isComputed ? collectObserverDeps(source as ComputedNode) : [],
+    ...(staticDeps !== undefined ? { staticDeps } : {}),
     subs: collectSourceSubs(source),
     syncSubscriberCount: countSubscribers(source, false),
     asyncSubscriberCount: countSubscribers(source, true),
   };
 }
 
-function buildTree(target: unknown, direction: "deps" | "subs"): GraphTreeNode | null {
+function buildTree(target: unknown, direction: "deps" | "subs", ancestors: Set<object>): GraphTreeNode | null {
   const snap = inspect(target);
   if (snap === null) {
     return null;
   }
+  const canonical = canonicalizeNode(target)!;
   const treeNode: GraphTreeNode = {
     node: target,
     kind: snap.kind,
@@ -318,10 +342,15 @@ function buildTree(target: unknown, direction: "deps" | "subs"): GraphTreeNode |
     asyncSubscriberCount: snap.asyncSubscriberCount,
     children: [],
   };
+  if (ancestors.has(canonical)) {
+    return treeNode;
+  }
+  ancestors.add(canonical);
   const related = direction === "deps" ? snap.deps : snap.subs;
   for (const child of related) {
-    treeNode.children.push(buildTree(child, direction)!);
+    treeNode.children.push(buildTree(child, direction, ancestors)!);
   }
+  ancestors.delete(canonical);
   return treeNode;
 }
 
@@ -331,7 +360,7 @@ function buildTree(target: unknown, direction: "deps" | "subs"): GraphTreeNode |
  * @category Debug
  */
 export function getDependencyTree(target: unknown): GraphTreeNode | null {
-  return buildTree(target, "deps");
+  return buildTree(target, "deps", new Set());
 }
 
 /**
@@ -340,7 +369,7 @@ export function getDependencyTree(target: unknown): GraphTreeNode | null {
  * @category Debug
  */
 export function getObserverTree(target: unknown): GraphTreeNode | null {
-  return buildTree(target, "subs");
+  return buildTree(target, "subs", new Set());
 }
 
 function formatValueSummary(value: unknown): string {

@@ -1,3 +1,4 @@
+import { NodeFlags } from "../constants";
 import type { Source } from "../node";
 import { type DevSpyEvent, NOOP_, runtime } from "../runtime";
 import type { Cleanup } from "../types";
@@ -46,11 +47,12 @@ export type SpyEvent =
       changed: boolean;
       duration: number;
       cause?: SpyCause;
+      causes?: SpyCause[];
       error?: unknown;
     }
   | { type: "effect-start"; node: any }
-  | { type: "effect-end"; node: any; duration: number; cause?: SpyCause; error?: unknown }
-  | { type: "subscribe"; node: any; value: any; sync: boolean; count: number; cause?: SpyCause }
+  | { type: "effect-end"; node: any; duration: number; cause?: SpyCause; causes?: SpyCause[]; error?: unknown }
+  | { type: "subscribe"; node: any; value: any; sync: boolean; count: number; cause?: SpyCause; causes?: SpyCause[] }
   | { type: "dispose"; node: any };
 
 /**
@@ -118,30 +120,84 @@ interface StartFrame {
 
 const listeners = new Set<ActiveListener>();
 const startStack: StartFrame[] = [];
-const causes = new WeakMap<object, SpyCause>();
+let causes = new WeakMap<object, SpyCause[]>();
+let causeEpoch = runtime.__dev_causeEpoch ?? 0;
+
+function syncCauses(): WeakMap<object, SpyCause[]> {
+  const current = runtime.__dev_causeEpoch ?? 0;
+  if (current !== causeEpoch) {
+    causeEpoch = current;
+    causes = new WeakMap();
+  }
+  return causes;
+}
+
+function getNodeCauses(node: unknown): SpyCause[] | undefined {
+  return typeof node === "object" && node !== null ? syncCauses().get(node) : undefined;
+}
 
 /** @internal */
 export function getSpyCause(node: unknown): SpyCause | undefined {
-  return typeof node === "object" && node !== null ? causes.get(node) : undefined;
+  const list = getNodeCauses(node);
+  return list !== undefined && list.length > 0 ? list[list.length - 1] : undefined;
+}
+
+function hasSubscribers(source: Source): boolean {
+  for (let link = source.subHead_; link !== null; link = link.subNext_) {
+    if (
+      (link.observer_.flags_ & (NodeFlags.KindSubscriberNode | NodeFlags.DepsStatic)) ===
+      (NodeFlags.KindSubscriberNode | NodeFlags.DepsStatic)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function appendCause(targetMap: WeakMap<object, SpyCause[]>, target: object, cause: SpyCause): void {
+  const existing = targetMap.get(target);
+  if (existing === undefined) {
+    targetMap.set(target, [cause]);
+    return;
+  }
+  for (let i = 0; i < existing.length; i++) {
+    if (existing[i].source === cause.source) {
+      existing[i] = { source: cause.source, prevValue: existing[i].prevValue, nextValue: cause.nextValue };
+      return;
+    }
+  }
+  existing.push(cause);
 }
 
 function recordCauses(sourceNode: unknown, prevValue: unknown, nextValue: unknown): void {
-  const source: Source | null = isReactiveCollection(sourceNode)
-    ? (sourceNode as ReactiveCollectionInternal).source_
-    : (sourceNode as Source);
-  if (source === null || source.subHead_ === null) {
+  const queue: Source[] = [];
+  if (isReactiveCollection(sourceNode)) {
+    const collection = sourceNode as ReactiveCollectionInternal;
+    if (collection.source_ !== null && collection.source_.subHead_ !== null) {
+      queue.push(collection.source_);
+    }
+    const dirtyKeys = runtime.__dev_dirtyKeys;
+    if (dirtyKeys !== undefined) {
+      for (let i = 0; i < dirtyKeys.length; i++) {
+        queue.push(dirtyKeys[i]);
+      }
+    }
+  } else if ((sourceNode as Source).subHead_ !== null) {
+    queue.push(sourceNode as Source);
+  }
+  if (queue.length === 0) {
     return;
   }
+  const causeMap = syncCauses();
   const cause: SpyCause = { source: sourceNode, prevValue, nextValue };
   const visited = new Set<object>();
-  const queue: Source[] = [source];
   while (queue.length > 0) {
     const current = queue.shift()!;
     for (let link = current.subHead_; link !== null; link = link.subNext_) {
       const observer = link.observer_;
       if (!visited.has(observer)) {
         visited.add(observer);
-        causes.set(observer, cause);
+        appendCause(causeMap, observer, cause);
         if ("subHead_" in observer && observer.subHead_ !== null) {
           queue.push(observer as Source);
         }
@@ -167,40 +223,52 @@ function dispatchSpyEvent(raw: DevSpyEvent): void {
     startStack.push({ startTime: performance.now(), prevValue: (raw.node as Source).value_ });
     event = raw;
   } else if (raw.type === "compute-end") {
-    const frame = startStack.pop()!;
-    const cause = getSpyCause(raw.node);
+    const frame = startStack.pop();
+    const list = getNodeCauses(raw.node);
+    const cause = list !== undefined && list.length > 0 ? list[list.length - 1] : undefined;
+    const resultCauses = cause !== undefined ? list!.slice() : undefined;
+    // Keep causes when changed on a subscribed source so downstream subscribe events in this wave still read them.
+    if (raw.error !== undefined || !raw.changed || !hasSubscribers(raw.node as Source)) {
+      syncCauses().delete(raw.node as object);
+    }
     event = {
       type: "compute-end",
       node: raw.node,
-      prevValue: frame.prevValue,
+      prevValue: frame?.prevValue,
       nextValue: raw.nextValue,
       changed: raw.changed,
-      duration: performance.now() - frame.startTime,
-      ...(cause !== undefined ? { cause } : {}),
+      duration: frame ? performance.now() - frame.startTime : 0,
+      ...(cause !== undefined ? { cause, causes: resultCauses } : {}),
       ...(raw.error !== undefined ? { error: raw.error } : {}),
     };
   } else if (raw.type === "effect-start") {
     startStack.push({ startTime: performance.now(), prevValue: undefined });
     event = raw;
   } else if (raw.type === "effect-end") {
-    const frame = startStack.pop()!;
-    const cause = getSpyCause(raw.node);
+    const frame = startStack.pop();
+    const list = getNodeCauses(raw.node);
+    const cause = list !== undefined && list.length > 0 ? list[list.length - 1] : undefined;
+    const resultCauses = cause !== undefined ? list!.slice() : undefined;
+    syncCauses().delete(raw.node as object);
     event = {
       type: "effect-end",
       node: raw.node,
-      duration: performance.now() - frame.startTime,
-      ...(cause !== undefined ? { cause } : {}),
+      duration: frame ? performance.now() - frame.startTime : 0,
+      ...(cause !== undefined ? { cause, causes: resultCauses } : {}),
       ...(raw.error !== undefined ? { error: raw.error } : {}),
     };
   } else if (raw.type === "subscribe") {
-    const cause = getSpyCause(raw.node);
+    const list = getNodeCauses(raw.node);
+    const cause = list !== undefined && list.length > 0 ? list[list.length - 1] : undefined;
     event = {
       ...raw,
-      ...(cause !== undefined ? { cause } : {}),
+      ...(cause !== undefined ? { cause, causes: list!.slice() } : {}),
     };
   } else {
     if (raw.type === "set" && raw.changed) {
       recordCauses(raw.node, raw.prevValue, raw.nextValue);
+    } else if (raw.type === "dispose" && typeof raw.node === "object" && raw.node !== null) {
+      syncCauses().delete(raw.node);
     }
     event = raw;
   }
@@ -209,7 +277,11 @@ function dispatchSpyEvent(raw: DevSpyEvent): void {
     if (entry.filter !== undefined && "node" in event && !matchesFilter(event.node, entry.filter)) {
       continue;
     }
-    entry.fn(event);
+    try {
+      entry.fn(event);
+    } catch (error) {
+      console.error("[@embra/reactivity/debug] spy listener threw:", error);
+    }
   }
 }
 
@@ -287,7 +359,7 @@ function createConsoleListener(options?: SpyConsoleOptions): SpyListener {
         groupStack.push({ label: "[embra] batch", opened: false });
         break;
       case "flush-start":
-        groupStack.push({ label: "[embra] async flush", opened: false });
+        groupStack.push({ label: event.async ? "[embra] async flush" : "[embra] sync flush", opened: false });
         break;
       case "compute-start":
         groupStack.push({ label: `[embra] ${formatNodeLabel(event.node)}`, opened: false });
@@ -297,24 +369,24 @@ function createConsoleListener(options?: SpyConsoleOptions): SpyListener {
         break;
       case "batch-end":
       case "flush-end": {
-        const frame = groupStack.pop()!;
+        const frame = groupStack.pop();
         if (event.error !== undefined) {
           flushPendingGroups();
-          if (!frame.opened) {
+          if (frame && !frame.opened) {
             openGroup(frame.label);
             frame.opened = true;
           }
           logger.error("error:", event.error);
         }
-        if (frame.opened) {
+        if (frame?.opened) {
           logger.groupEnd();
         }
         break;
       }
       case "compute-end": {
-        const frame = groupStack.pop()!;
+        const frame = groupStack.pop();
         flushPendingGroups();
-        if (!frame.opened) {
+        if (frame && !frame.opened) {
           openGroup(frame.label);
         }
         const time = `${event.duration.toFixed(2)}ms`;
@@ -325,13 +397,15 @@ function createConsoleListener(options?: SpyConsoleOptions): SpyListener {
         } else {
           logger.log(event.nextValue, `(unchanged, ${time})`);
         }
-        logger.groupEnd();
+        if (frame) {
+          logger.groupEnd();
+        }
         break;
       }
       case "effect-end": {
-        const frame = groupStack.pop()!;
+        const frame = groupStack.pop();
         flushPendingGroups();
-        if (!frame.opened) {
+        if (frame && !frame.opened) {
           openGroup(frame.label);
         }
         const time = `${event.duration.toFixed(2)}ms`;
@@ -351,7 +425,9 @@ function createConsoleListener(options?: SpyConsoleOptions): SpyListener {
         if (printStack) {
           logger.trace();
         }
-        logger.groupEnd();
+        if (frame) {
+          logger.groupEnd();
+        }
         break;
       }
       case "set":
@@ -389,11 +465,22 @@ function syncRuntimeSpy(): void {
     runtime.__dev_spy = undefined;
     runtime.__dev_spies = undefined;
   } else if (spies.size === 1) {
-    runtime.__dev_spy = spies.values().next().value;
+    const single = spies.values().next().value!;
+    runtime.__dev_spy = (event: DevSpyEvent) => {
+      try {
+        single(event);
+      } catch (error) {
+        console.error("[@embra/reactivity/debug] spy listener threw:", error);
+      }
+    };
   } else {
     runtime.__dev_spy = (event: DevSpyEvent) => {
       for (const handler of spies) {
-        handler(event);
+        try {
+          handler(event);
+        } catch (error) {
+          console.error("[@embra/reactivity/debug] spy listener threw:", error);
+        }
       }
     };
   }
@@ -423,6 +510,8 @@ export function spy(listenerOrOptions?: SpyListener | SpyConsoleOptions, maybeOp
 
     return () => {
       if (listeners.delete(entry) && listeners.size === 0) {
+        startStack.length = 0;
+        causes = new WeakMap();
         runtime.__dev_spies!.delete(dispatchSpyEvent);
         syncRuntimeSpy();
       }

@@ -1,6 +1,7 @@
+import { COLLECTION_SYMBOL } from "../constants";
 import type { ValueNode } from "../node";
 import { batch } from "../reactivity";
-import { NOOP_, runtime } from "../runtime";
+import { NOOP_, registerDevNode, runtime } from "../runtime";
 import type { Cleanup, Owned, Readable, Writable } from "../types";
 import {
   type BatchChannel,
@@ -104,6 +105,13 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
         super.set(key, value);
       }
     }
+    if (__DEV__) {
+      registerDevNode(this);
+    }
+  }
+
+  public get [COLLECTION_SYMBOL](): "map" {
+    return "map";
   }
 
   public get $(): Readable<ReadonlyReactiveMap<K, V>> {

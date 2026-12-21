@@ -1,7 +1,7 @@
 import { LinkFlags, NodeFlags } from "../constants";
-import { type Link, ValueNode, type WatchNode } from "../node";
-import { batch, writable } from "../reactivity";
-import { NOOP_, QueueFlags, runtime, syncQueue_ } from "../runtime";
+import { type Link, type Source, subscribeInternal, ValueNode, type WatchNode } from "../node";
+import { batch } from "../reactivity";
+import { NOOP_, QueueFlags, runtime, syncQueue_, unregisterDevNode } from "../runtime";
 import type { Cleanup, EffectContext, Owned, Readable, Writable } from "../types";
 
 export enum CollectionFlags {
@@ -28,6 +28,14 @@ export interface ReactiveCollection {
 
 const SYNC_SUB = { sync: true, immediate: false } as const;
 
+function createInternalValueNode<T>(value: T): ValueNode<T> {
+  const node = new ValueNode(value, { equal: false });
+  if (__DEV__) {
+    node.flags_ |= NodeFlags.Internal;
+  }
+  return node;
+}
+
 export function subscribeCollection(
   collection: ReactiveCollection,
   flags: CollectionSubFlags,
@@ -38,26 +46,30 @@ export function subscribeCollection(
   }
   const channel =
     flags & CollectionSubFlags.Batch
-      ? (collection.cleanup_ ??= writable<any[]>([], { equal: false }) as BatchChannel)
-      : (collection.changed_ ??= writable<any[]>([], { equal: false }) as BatchChannel);
+      ? (collection.cleanup_ ??= createInternalValueNode<any[]>([]) as BatchChannel)
+      : (collection.changed_ ??= createInternalValueNode<any[]>([]) as BatchChannel);
   const items = channel.value_;
   if (channel.subHead_ === null) {
     items.length = 0;
   }
-  return channel.subscribe(function (this: EffectContext) {
-    const watchNode = this as unknown as WatchNode;
-    if (flags & CollectionSubFlags.Batch) {
-      for (let i = 0; i < items.length && !(watchNode.flags_ & NodeFlags.Disposed); i++) {
-        fn.call(this, items[i]);
+  return subscribeInternal(
+    channel,
+    function (this: EffectContext) {
+      const watchNode = this as unknown as WatchNode;
+      if (flags & CollectionSubFlags.Batch) {
+        for (let i = 0; i < items.length && !(watchNode.flags_ & NodeFlags.Disposed); i++) {
+          fn.call(this, items[i]);
+        }
+      } else {
+        fn.call(this, items);
       }
-    } else {
-      fn.call(this, items);
-    }
-    const next = watchNode.depHead_!.subNext_;
-    if (next === null || !(next.flags_ & LinkFlags.Published)) {
-      items.length = 0;
-    }
-  }, SYNC_SUB);
+      const next = watchNode.depHead_!.subNext_;
+      if (next === null || !(next.flags_ & LinkFlags.Published)) {
+        items.length = 0;
+      }
+    },
+    SYNC_SUB,
+  );
 }
 
 export function hasChannelListeners(channel: BatchChannel | null | undefined): channel is BatchChannel {
@@ -119,7 +131,10 @@ function disposeCollectionNode(collection: ReactiveCollection, node: ValueNode):
 }
 
 export function createCollectionSource<T extends ReactiveCollection>(collection: T): Owned<Writable<T>> {
-  const source = writable(collection, { equal: false });
+  const source = createInternalValueNode(collection);
+  if (__DEV__) {
+    (runtime.__dev_collectionBySource ??= new WeakMap()).set(source, collection);
+  }
   if (collection.flags_ & CollectionFlags.Disposed) {
     disposeCollectionNode(collection, source as ValueNode<T>);
   }
@@ -148,6 +163,9 @@ export function trackKey<K>(collection: ReactiveCollection, key: K, value: any):
     if (!node) {
       node = new ValueNode(value);
       node.flags_ = NodeFlags.KindEphemeral;
+      if (__DEV__) {
+        node.flags_ |= NodeFlags.Internal;
+      }
       (node as unknown as WatchNode).callback_ = () => {
         map.delete(key);
         if (!map.size) {
@@ -160,19 +178,32 @@ export function trackKey<K>(collection: ReactiveCollection, key: K, value: any):
   }
 }
 
+function setKeyNode(node: ValueNode, value: any, dirty: Source[] | undefined): void {
+  if (__DEV__ && dirty !== undefined) {
+    const prev = node.value_;
+    node.set(value);
+    if (prev !== value && (prev === prev || value === value)) {
+      dirty.push(node);
+    }
+  } else {
+    node.set(value);
+  }
+}
+
 export function notifyCollectionKey(collection: ReactiveCollection, key: any, value?: any): void {
   const keys = collection.keys_;
   const target = key === NOOP_ ? keys : keys?.get(key);
   if (target) {
     batch(() => {
+      const dirty: Source[] | undefined = __DEV__ && runtime.__dev_spy ? [] : undefined;
       if (target === keys) {
         for (const node of keys.values()) {
-          node.set(NOOP_);
+          setKeyNode(node, NOOP_, dirty);
         }
       } else {
-        (target as ValueNode).set(value);
+        setKeyNode(target as ValueNode, value, dirty);
       }
-      notifyCollection(collection);
+      notifyCollection(collection, dirty);
     });
   } else {
     notifyCollection(collection);
@@ -185,15 +216,21 @@ function pendingChannel(channel: BatchChannel | null | undefined): BatchChannel 
     : null;
 }
 
-export function notifyCollection(collection: ReactiveCollection): void {
+export function notifyCollection(collection: ReactiveCollection, dirtyKeys?: Source[]): void {
   if (__DEV__) {
-    runtime.__dev_spy?.({
-      type: "set",
-      node: collection,
-      prevValue: collection,
-      nextValue: collection,
-      changed: true,
-    });
+    const prevDirty = runtime.__dev_dirtyKeys;
+    runtime.__dev_dirtyKeys = dirtyKeys;
+    try {
+      runtime.__dev_spy?.({
+        type: "set",
+        node: collection,
+        prevValue: collection,
+        nextValue: collection,
+        changed: true,
+      });
+    } finally {
+      runtime.__dev_dirtyKeys = prevDirty;
+    }
   }
   const cleanup = pendingChannel(collection.cleanup_);
   const changed = pendingChannel(collection.changed_);
@@ -238,6 +275,7 @@ export function disposeCollection<V>(collection: ReactiveCollection, values: Ite
     collection.flags_ |= CollectionFlags.Disposed;
     if (__DEV__) {
       collection.__dev_disposed_at = new Error();
+      unregisterDevNode(collection);
       runtime.__dev_spy?.({ type: "dispose", node: collection });
     }
     if (collection.source_ !== null) {
@@ -260,7 +298,7 @@ export function disposeCollection<V>(collection: ReactiveCollection, values: Ite
       collection.cleanup_ = null;
       queueAllChannel(cleanup, values);
       if (cleanup.value_.length > 0) {
-        cleanup.subscribe(() => disposeCollectionNode(collection, cleanup), SYNC_SUB);
+        subscribeInternal(cleanup, () => disposeCollectionNode(collection, cleanup), SYNC_SUB);
         cleanup.set(cleanup.value_);
       } else {
         disposeCollectionNode(collection, cleanup);
